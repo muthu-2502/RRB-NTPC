@@ -33,4 +33,42 @@ export class StudyService {
     });
     return { ok: res.ok };
   }
+
+  async login(email: string, password: string) {
+    const cleanEmail = (email || '').trim().toLowerCase();
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rrb_ntpc_users?email=eq.${encodeURIComponent(cleanEmail)}&select=*`, {
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    });
+    const rows = await res.json();
+    const user = rows?.[0];
+    if (user) {
+      if (user.password !== password) return { ok: false, error: 'Incorrect password' };
+      return { ok: true, email: user.email, role: user.role };
+    }
+    if (cleanEmail === 'muthukrishna99647@gmail.com' && password === '960070') {
+      return { ok: true, email: cleanEmail, role: 'ADMIN' };
+    }
+    return { ok: false, error: 'Unauthorized email' };
+  }
+
+  async changePassword(email: string, oldPassword: string, newPassword: string) {
+    const check = await this.login(email, oldPassword);
+    if (!check.ok) return { ok: false, error: check.error };
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rrb_ntpc_users`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates',
+      },
+      body: JSON.stringify({
+        email: email.trim().toLowerCase(),
+        password: newPassword,
+        role: 'ADMIN',
+        updated_at: new Date().toISOString(),
+      }),
+    });
+    return { ok: res.ok };
+  }
 }

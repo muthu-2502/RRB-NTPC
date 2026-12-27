@@ -61,6 +61,10 @@ export default function DashboardPage() {
     { time: '18:00', subj: 'GA', task: 'One topic + revise old notes', done: false },
   ]);
   const [player, setPlayer] = useState<{ url: string; title: string; min: boolean } | null>(null);
+  const [showPwdModal, setShowPwdModal] = useState(false);
+  const [oldPwd, setOldPwd] = useState('');
+  const [newPwd, setNewPwd] = useState('');
+  const [pwdMsg, setPwdMsg] = useState('');
 
   useEffect(() => {
     if (sessionStorage.getItem('rrb_ntpc_unlocked') === '1') setUnlocked(true);
@@ -82,18 +86,38 @@ export default function DashboardPage() {
     }).catch(() => {});
   };
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (email.trim().toLowerCase() !== ADMIN_EMAIL) {
-      setErr('Access denied. Only muthukrishna99647@gmail.com is authorized.');
-      return;
+    setErr('');
+    try {
+      const res = await fetch('/api/study/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        setErr(data.error || 'Login failed');
+        return;
+      }
+      sessionStorage.setItem('rrb_ntpc_unlocked', '1');
+      sessionStorage.setItem('rrb_ntpc_email', data.email);
+      setUnlocked(true);
+    } catch {
+      setErr('Backend unreachable');
     }
-    if (password !== SITE_PASSWORD) {
-      setErr('Incorrect password.');
-      return;
-    }
-    sessionStorage.setItem('rrb_ntpc_unlocked', '1');
-    setUnlocked(true);
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await fetch('/api/study/change-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: sessionStorage.getItem('rrb_ntpc_email') || ADMIN_EMAIL, oldPassword: oldPwd, newPassword: newPwd }),
+    });
+    const data = await res.json();
+    setPwdMsg(data.ok ? 'Password updated in DB!' : (data.error || 'Failed to update password'));
+    if (data.ok) { setOldPwd(''); setNewPwd(''); }
   };
 
   const total = SECTIONS.reduce((a, s) => a + s.items.length, 0);
@@ -126,6 +150,7 @@ export default function DashboardPage() {
           <span style={{ fontSize: '0.75rem', fontWeight: 700, background: '#dcfce7', color: '#166534', padding: '4px 10px', borderRadius: 999 }}>
             ADMIN ({ADMIN_EMAIL})
           </span>
+          <button className="btn sec" onClick={() => setShowPwdModal(true)}>Change Password</button>
           <button className="btn sec" onClick={() => { sessionStorage.removeItem('rrb_ntpc_unlocked'); setUnlocked(false); }}>Sign Out</button>
         </div>
       </header>
@@ -198,6 +223,20 @@ export default function DashboardPage() {
           <div style={{ position: 'relative', paddingTop: '56.25%', background: '#000' }}>
             <iframe src={player.url} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }} allow="autoplay; encrypted-media" allowFullScreen />
           </div>
+        </div>
+      )}
+      {showPwdModal && (
+        <div className="lock-overlay" onClick={() => setShowPwdModal(false)}>
+          <form className="lock-card" onClick={(e) => e.stopPropagation()} onSubmit={handleChangePassword}>
+            <h3>Change Admin Password</h3>
+            <input type="password" placeholder="Current password" value={oldPwd} onChange={(e) => setOldPwd(e.target.value)} required />
+            <input type="password" placeholder="New password" value={newPwd} onChange={(e) => setNewPwd(e.target.value)} required />
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button className="btn" style={{ flex: 1 }} type="submit">Update</button>
+              <button className="btn sec" type="button" onClick={() => setShowPwdModal(false)}>Close</button>
+            </div>
+            {pwdMsg && <div style={{ marginTop: 8, fontSize: '0.82rem', color: '#4f46e5' }}>{pwdMsg}</div>}
+          </form>
         </div>
       )}
     </>
