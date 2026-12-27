@@ -571,6 +571,7 @@
     font-size: 0.86rem;
     color: var(--text-secondary);
   }
+  .lock-card input[type="email"],
   .lock-card input[type="password"] {
     width: 100%;
     padding: 10px 12px;
@@ -580,9 +581,30 @@
     margin-bottom: 10px;
     outline: none;
   }
+  .lock-card input[type="email"]:focus,
   .lock-card input[type="password"]:focus {
     border-color: var(--primary);
     box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+  }
+  .sso-btn {
+    width: 100%;
+    padding: 10px;
+    margin-top: 8px;
+    background: #fff;
+    color: var(--text);
+    border: 1px solid var(--border);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .sso-btn:hover { background: #f8fafc; }
+  .role-badge {
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+    padding: 4px 10px;
+    border-radius: 999px;
   }
   .lock-card button { width: 100%; padding: 10px; font-size: 0.92rem; }
   .lock-err {
@@ -681,11 +703,13 @@
 <body>
 
 <div id="auth-lock" class="lock-overlay">
-  <form class="lock-card" onsubmit="return checkSitePassword(event)">
+  <form class="lock-card" onsubmit="return checkSiteLogin(event)">
     <h2>🔒 RRB NTPC Dashboard</h2>
-    <p>Enter password to access your study plan</p>
-    <input type="password" id="lock-input" placeholder="Enter password..." autofocus required>
-    <button type="submit">Unlock Dashboard</button>
+    <p>Sign in with your authorized email to continue</p>
+    <input type="email" id="lock-email" placeholder="Enter email (e.g. muthukrishna99647@gmail.com)" autofocus required>
+    <input type="password" id="lock-input" placeholder="Enter password..." required>
+    <button type="submit">Sign In</button>
+    <button type="button" class="sso-btn" onclick="signInWithGoogleSSO()">Continue with Google (SSO)</button>
     <div id="lock-err" class="lock-err"></div>
   </form>
 </div>
@@ -697,6 +721,7 @@
       <p>Tamil YouTube Classes • Topic Checklist • Previous Year Papers (Dec 2026)</p>
     </div>
     <div class="controls">
+      <span class="role-badge" id="role-badge">ADMIN</span>
       <div class="progress-pill">
         <span id="overall-text">0 / 59 (0%)</span>
         <div class="mini-bar"><div class="mini-fill" id="overall-fill"></div></div>
@@ -704,6 +729,7 @@
       <input type="search" id="search" placeholder="Search topic...">
       <button class="secondary" onclick="resetAll()">Reset</button>
       <button onclick="window.print()">Print / PDF</button>
+      <button class="secondary" onclick="signOut()">Sign Out</button>
     </div>
   </div>
 </div>
@@ -1358,21 +1384,50 @@ function hideHoverPreview() {
     document.getElementById("yt-hover-frame").src = "";
   }
 }
+const ADMIN_EMAIL = "muthukrishna99647@gmail.com";
 const SITE_PASSWORD = "960070";
+
+function applyRoleAccess(email) {
+  const isAdmin = email.toLowerCase() === ADMIN_EMAIL;
+  const badge = document.getElementById("role-badge");
+  if (badge) badge.textContent = isAdmin ? `ADMIN (${email})` : `VIEWER (${email})`;
+}
+
 if (sessionStorage.getItem("rrb_ntpc_unlocked") === "1") {
+  const savedEmail = sessionStorage.getItem("rrb_ntpc_email") || ADMIN_EMAIL;
+  applyRoleAccess(savedEmail);
   document.getElementById("auth-lock").classList.add("hidden");
 }
-function checkSitePassword(e) {
+
+function checkSiteLogin(e) {
   e.preventDefault();
-  const val = document.getElementById("lock-input").value;
-  if (val === SITE_PASSWORD) {
-    sessionStorage.setItem("rrb_ntpc_unlocked", "1");
-    document.getElementById("auth-lock").classList.add("hidden");
-    document.getElementById("lock-err").textContent = "";
-  } else {
-    document.getElementById("lock-err").textContent = "Incorrect password. Try again.";
+  const email = document.getElementById("lock-email").value.trim().toLowerCase();
+  const pass = document.getElementById("lock-input").value;
+  if (email !== ADMIN_EMAIL) {
+    document.getElementById("lock-err").textContent = "Access denied. Only muthukrishna99647@gmail.com is authorized.";
+    return false;
   }
+  if (pass !== SITE_PASSWORD) {
+    document.getElementById("lock-err").textContent = "Incorrect password. Try again.";
+    return false;
+  }
+  sessionStorage.setItem("rrb_ntpc_unlocked", "1");
+  sessionStorage.setItem("rrb_ntpc_email", email);
+  applyRoleAccess(email);
+  document.getElementById("auth-lock").classList.add("hidden");
+  document.getElementById("lock-err").textContent = "";
   return false;
+}
+
+function signInWithGoogleSSO() {
+  const redirectTo = encodeURIComponent(window.location.href.split("#")[0]);
+  window.location.href = `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${redirectTo}`;
+}
+
+function signOut() {
+  sessionStorage.removeItem("rrb_ntpc_unlocked");
+  sessionStorage.removeItem("rrb_ntpc_email");
+  document.getElementById("auth-lock").classList.remove("hidden");
 }
 const VID_STORAGE_KEY = "rrb_ntpc_video_watch_v1";
 let vidWatch = JSON.parse(localStorage.getItem(VID_STORAGE_KEY) || "{}");
