@@ -5,9 +5,6 @@ import jsPDF from 'jspdf';
 import * as XLSX from 'xlsx';
 import ProFeaturesPanel from '../components/ProFeaturesPanel';
 
-const ADMIN_EMAIL = 'muthukrishna99647@gmail.com';
-const SITE_PASSWORD = '960070';
-
 const SECTIONS = [
   {
     id: 'maths',
@@ -274,7 +271,7 @@ export default function DashboardPage() {
     const res = await fetch('/api/study/change-password', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: sessionStorage.getItem('rrb_ntpc_email') || ADMIN_EMAIL, oldPassword: oldPwd, newPassword: newPwd }),
+      body: JSON.stringify({ email: sessionStorage.getItem('rrb_ntpc_email') || '', oldPassword: oldPwd, newPassword: newPwd }),
     });
     const data = await res.json();
     setPwdMsg(data.ok ? 'Password updated in DB!' : (data.error || 'Failed to update password'));
@@ -326,7 +323,12 @@ export default function DashboardPage() {
     );
     setUsers(updatedUsers);
 
-    // Sync with backend
+    // Sync role and permissions with backend DB
+    await fetch('/api/study/update-user-permissions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, permissions: newPermissions }),
+    });
     const res = await fetch('/api/study/update-user-role', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -375,15 +377,22 @@ export default function DashboardPage() {
       <header className="topbar">
         <div>
           <strong>RRB NTPC – Study Plan &amp; Tracker</strong>
-          <div style={{ fontSize: '0.78rem', color: '#64748b' }}>Next.js (React) + NestJS + Supabase</div>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <div style={{ fontSize: '0.8rem', color: '#64748b', marginRight: 8 }}>
             {sessionStorage.getItem('rrb_ntpc_email')}
           </div>
-          <span style={{ fontSize: '0.75rem', fontWeight: 700, background: userRole === 'ADMIN' ? '#dcfce7' : userRole === 'EDITOR' ? '#fef3c7' : '#e0f2fe', color: userRole === 'ADMIN' ? '#166534' : userRole === 'EDITOR' ? '#92400e' : '#075985', padding: '4px 10px', borderRadius: 999 }}>
-            {userRole}
-          </span>
+          <button
+            className="btn sec"
+            onClick={() => {
+              setTab('settings');
+              setSettingsTab('profile');
+            }}
+            style={{ padding: '6px 12px', fontSize: '0.8rem', borderRadius: 999 }}
+            title="Open Profile"
+          >
+            👤 Profile
+          </button>
           <button className="btn sec" onClick={() => {
             const newMode = !darkMode;
             setDarkMode(newMode);
@@ -422,9 +431,6 @@ export default function DashboardPage() {
             XLSX.utils.book_append_sheet(wb, ws, 'Progress');
             XLSX.writeFile(wb, 'rrb_ntpc_progress.xlsx');
           }}>📊 Excel</button>
-          <span style={{ fontSize: '0.75rem', fontWeight: 700, background: userRole === 'ADMIN' ? '#dcfce7' : userRole === 'EDITOR' ? '#fef3c7' : '#e0f2fe', color: userRole === 'ADMIN' ? '#166534' : userRole === 'EDITOR' ? '#92400e' : '#075985', padding: '4px 10px', borderRadius: 999 }}>
-            {userRole}
-          </span>
           <button className="btn sec" onClick={() => setShowPwdModal(true)}>Change Password</button>
           <button className="btn sec" onClick={() => { sessionStorage.removeItem('rrb_ntpc_unlocked'); sessionStorage.removeItem('rrb_ntpc_email'); sessionStorage.removeItem('rrb_ntpc_role'); setUnlocked(false); }}>Sign Out</button>
         </div>
@@ -1236,6 +1242,39 @@ export default function DashboardPage() {
                                   />
                                   <span style={{ color: 'var(--text)' }}>Delete</span>
                                 </label>
+                              </div>
+                              <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px dashed var(--border)' }}>
+                                <div style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--muted)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                                  Tab Access (Saved to DB)
+                                </div>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 12px', fontSize: '0.78rem' }}>
+                                  {['dashboard', 'syllabus', 'schedule', 'formulas', 'favorites', 'quiz', 'pyq', 'settings'].map((tabKey) => {
+                                    const currentTabs: string[] = Array.isArray(user.allowed_tabs)
+                                      ? user.allowed_tabs
+                                      : ['dashboard', 'syllabus', 'schedule', 'formulas', 'favorites', 'quiz', 'pyq'];
+                                    const isChecked = currentTabs.includes(tabKey);
+                                    return (
+                                      <label key={tabKey} style={{ display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer', textTransform: 'capitalize' }}>
+                                        <input
+                                          type="checkbox"
+                                          checked={isChecked}
+                                          onChange={async (e) => {
+                                            const nextTabs = e.target.checked
+                                              ? Array.from(new Set([...currentTabs, tabKey]))
+                                              : currentTabs.filter((t: string) => t !== tabKey);
+                                            setUsers(users.map((u: any) => u.email === user.email ? { ...u, allowed_tabs: nextTabs } : u));
+                                            await fetch('/api/study/update-user-permissions', {
+                                              method: 'POST',
+                                              headers: { 'Content-Type': 'application/json' },
+                                              body: JSON.stringify({ email: user.email, allowed_tabs: nextTabs }),
+                                            });
+                                          }}
+                                        />
+                                        <span style={{ color: 'var(--text-sec)' }}>{tabKey}</span>
+                                      </label>
+                                    );
+                                  })}
+                                </div>
                               </div>
                             </div>
                             <div style={{ display: 'flex', gap: 6 }}>
