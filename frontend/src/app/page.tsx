@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from 'recharts';
 import jsPDF from 'jspdf';
 import * as XLSX from 'xlsx';
+import ProFeaturesPanel from '../components/ProFeaturesPanel';
 
 const ADMIN_EMAIL = 'muthukrishna99647@gmail.com';
 const SITE_PASSWORD = '960070';
@@ -441,6 +442,7 @@ export default function DashboardPage() {
         <main>
           {tab === 'dashboard' && (
             <>
+              <ProFeaturesPanel />
               <div className="kpi-grid">
                 <div className="card">
                   <div style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>Overall Progress</div>
