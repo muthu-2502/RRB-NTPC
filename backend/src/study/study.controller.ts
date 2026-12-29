@@ -49,4 +49,16 @@ export class StudyController {
   updateUserRole(@Body() body: { email: string; newRole: string }) {
     return this.studyService.updateUserRole(body.email, body.newRole);
   }
+
+  @Post('update-user-permissions')
+  updateUserPermissions(
+    @Body() body: { email: string; permissions?: { read: boolean; write: boolean; edit: boolean; delete: boolean }; allowed_tabs?: string[] },
+  ) {
+    return this.studyService.updateUserPermissions(body.email, body.permissions, body.allowed_tabs);
+  }
+
+  @Post('update-profile')
+  updateProfile(@Body() body: { email: string; full_name?: string }) {
+    return this.studyService.updateProfile(body.email, body.full_name);
+  }
 }

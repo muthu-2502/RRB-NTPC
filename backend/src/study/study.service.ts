@@ -181,28 +181,22 @@ export class StudyService {
   }
 
   async listUsers() {
-    // Try to select with id column first
+    // Try selecting extended RBAC/profile columns first
     const { data, error } = await supabase
       .from('rrb_ntpc_users')
-      .select('id, email, role, created_at');
+      .select('id, email, role, created_at, full_name, permissions, allowed_tabs');
 
     if (error && error.message.includes('does not exist')) {
-      // Fallback: select without id column if migration hasn't run
+      // Fallback: select core columns if migration hasn't run
       const { data: dataFallback, error: errorFallback } = await supabase
         .from('rrb_ntpc_users')
-        .select('email, role, created_at');
+        .select('id, email, role, created_at');
 
       if (errorFallback) {
         return { ok: false, error: errorFallback.message };
       }
 
-      // Add generated IDs for users without real IDs
-      const usersWithId = dataFallback.map((user: any, index: number) => ({
-        ...user,
-        id: `USR-${String(index + 1).padStart(4, '0')}`
-      }));
-
-      return { ok: true, users: usersWithId };
+      return { ok: true, users: dataFallback || [] };
     }
 
     if (error) {
@@ -245,6 +239,55 @@ export class StudyService {
         role: newRole,
         updated_at: new Date().toISOString(),
       })
+      .eq('email', cleanEmail)
+      .select();
+
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+
+    if (!data || data.length === 0) {
+      return { ok: false, error: 'No user found to update' };
+    }
+
+    return { ok: true, user: data[0] };
+  }
+
+  async updateUserPermissions(
+    email: string,
+    permissions?: { read: boolean; write: boolean; edit: boolean; delete: boolean },
+    allowed_tabs?: string[],
+  ) {
+    const cleanEmail = (email || '').trim().toLowerCase();
+    const updates: Record<string, any> = { updated_at: new Date().toISOString() };
+    if (permissions !== undefined) updates.permissions = permissions;
+    if (allowed_tabs !== undefined) updates.allowed_tabs = allowed_tabs;
+
+    const { data, error } = await supabase
+      .from('rrb_ntpc_users')
+      .update(updates)
+      .eq('email', cleanEmail)
+      .select();
+
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+
+    if (!data || data.length === 0) {
+      return { ok: false, error: 'No user found to update' };
+    }
+
+    return { ok: true, user: data[0] };
+  }
+
+  async updateProfile(email: string, full_name?: string) {
+    const cleanEmail = (email || '').trim().toLowerCase();
+    const updates: Record<string, any> = { updated_at: new Date().toISOString() };
+    if (full_name !== undefined) updates.full_name = full_name.trim();
+
+    const { data, error } = await supabase
+      .from('rrb_ntpc_users')
+      .update(updates)
       .eq('email', cleanEmail)
       .select();
 
