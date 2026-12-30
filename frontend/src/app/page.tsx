@@ -8,6 +8,7 @@ import AnalogClock from '../components/AnalogClock';
 import QuizPanel from '../components/QuizPanel';
 import QuizImportCard from '../components/QuizImportCard';
 import DbStatsCard from '../components/DbStatsCard';
+import MockTestPanel from '../components/MockTestPanel';
 import ExamPatternAnnouncementModal from '../components/ExamPatternAnnouncementModal';
 
 const SECTIONS = [
@@ -95,11 +96,7 @@ export default function DashboardPage() {
   const [userRole, setUserRole] = useState('ADMIN');
   const [progress, setProgress] = useState<Record<string, boolean>>({});
   const [videoWatch, setVideoWatch] = useState<Record<string, string>>({});
-  const [schedule, setSchedule] = useState<any[]>([
-    { time: '06:00', subj: 'Maths', task: 'One concept + 20–30 questions', done: false },
-    { time: '07:30', subj: 'Reasoning', task: 'One type + 20 questions', done: false },
-    { time: '18:00', subj: 'GA', task: 'One topic + revise old notes', done: false },
-  ]);
+  const [schedule, setSchedule] = useState<any[]>([]);
   const [player, setPlayer] = useState<{ url: string; title: string; min: boolean } | null>(null);
   const [showPwdModal, setShowPwdModal] = useState(false);
   const [oldPwd, setOldPwd] = useState('');
@@ -168,6 +165,34 @@ export default function DashboardPage() {
     { id: 5, name: 'Perfect Score', icon: '💯', desc: '100% completion', condition: false },
   ]);
 
+  // Auto sign-out after 30 minutes of inactivity (no cursor/keyboard/scroll/touch)
+  useEffect(() => {
+    if (!unlocked) return;
+    const IDLE_MS = 30 * 60 * 1000;
+    let timer: ReturnType<typeof setTimeout>;
+
+    const signOutIdle = () => {
+      sessionStorage.removeItem('rrb_ntpc_unlocked');
+      sessionStorage.removeItem('rrb_ntpc_email');
+      sessionStorage.removeItem('rrb_ntpc_role');
+      setUnlocked(false);
+    };
+
+    const resetTimer = () => {
+      clearTimeout(timer);
+      timer = setTimeout(signOutIdle, IDLE_MS);
+    };
+
+    const events = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'];
+    events.forEach((ev) => window.addEventListener(ev, resetTimer, { passive: true }));
+    resetTimer();
+
+    return () => {
+      clearTimeout(timer);
+      events.forEach((ev) => window.removeEventListener(ev, resetTimer));
+    };
+  }, [unlocked]);
+
   useEffect(() => {
     if (sessionStorage.getItem('rrb_ntpc_unlocked') === '1') setUnlocked(true);
     const savedDarkMode = sessionStorage.getItem('darkMode') === 'true';
@@ -177,6 +202,19 @@ export default function DashboardPage() {
     
     const savedRole = sessionStorage.getItem('rrb_ntpc_role') || 'ADMIN';
     setUserRole(savedRole);
+
+    try {
+      const pathTab = window.location.pathname.replace(/^\/+/, '').split('/')[0];
+      const urlTab = new URLSearchParams(window.location.search).get('tab') || pathTab;
+      if (urlTab && ['dashboard', 'syllabus', 'schedule', 'formulas', 'favorites', 'quiz', 'mock', 'pyq', 'settings', 'users'].includes(urlTab)) {
+        if (urlTab === 'users') {
+          setTab('settings');
+          setSettingsSubTab('users');
+        } else {
+          setTab(urlTab);
+        }
+      }
+    } catch {}
     
     const userEmailKey = (sessionStorage.getItem('rrb_ntpc_email') || 'default').trim().toLowerCase();
     const savedProfile = localStorage.getItem(`rrb_ntpc_profile_${userEmailKey}`);
@@ -215,7 +253,7 @@ export default function DashboardPage() {
       .then((data) => {
         if (data?.syllabus_progress) setProgress(data.syllabus_progress);
         if (data?.video_watch) setVideoWatch(data.video_watch);
-        if (data?.daily_schedule?.length) setSchedule(data.daily_schedule);
+        if (Array.isArray(data?.daily_schedule)) setSchedule(data.daily_schedule);
       })
       .catch(() => {});
   }, []);
@@ -490,9 +528,9 @@ export default function DashboardPage() {
       <div className="container">
         <aside className="sidebar" style={{ minHeight: 'calc(100vh - 110px)', display: 'flex', flexDirection: 'column' }}>
           <AnalogClock />
-          {['dashboard', 'syllabus', 'schedule', 'formulas', 'favorites', 'quiz', 'pyq', ...(canDelete ? ['users'] : []), 'settings'].map((t) => (
-            <button key={t} className={`btn ${(t === 'users' ? (tab === 'settings' && settingsSubTab === 'users') : t === 'settings' ? (tab === 'settings' && settingsSubTab !== 'users' && settingsSubTab !== 'profile') : tab === t) ? '' : 'sec'}`} style={{ width: '100%', marginBottom: 10, padding: '11px 14px', justifyContent: 'flex-start', fontSize: '0.9rem' }} onClick={() => { if (t === 'users') { setTab('settings'); setSettingsSubTab('users'); } else if (t === 'settings') { setTab('settings'); setSettingsSubTab('general'); } else { setTab(t); } }}>
-              {t === 'dashboard' ? '📊 Dashboard' : t === 'syllabus' ? '� Syllabus' : t === 'schedule' ? '📅 Schedule' : t === 'formulas' ? '📐 Formulas' : t === 'favorites' ? '⭐ Favorites' : t === 'quiz' ? '� Quiz' : t === 'pyq' ? '📝 PYQ' : t === 'users' ? '👥 Users' : '⚙️ Settings'}
+          {['dashboard', 'syllabus', 'schedule', 'formulas', 'favorites', 'quiz', 'mock', 'pyq', ...(canDelete ? ['users'] : []), 'settings'].map((t) => (
+            <button key={t} className={`btn ${(t === 'users' ? (tab === 'settings' && settingsSubTab === 'users') : t === 'settings' ? (tab === 'settings' && settingsSubTab !== 'users' && settingsSubTab !== 'profile') : tab === t) ? '' : 'sec'}`} style={{ width: '100%', marginBottom: 10, padding: '11px 14px', justifyContent: 'flex-start', fontSize: '0.9rem' }} onClick={() => { if (t === 'users') { setTab('settings'); setSettingsSubTab('users'); } else if (t === 'settings') { setTab('settings'); setSettingsSubTab('general'); } else { setTab(t); } try { window.history.replaceState(null, '', `/${t}`); } catch {} }}>
+              {t === 'dashboard' ? '📊 Dashboard' : t === 'syllabus' ? '� Syllabus' : t === 'schedule' ? '📅 Schedule' : t === 'formulas' ? '📐 Formulas' : t === 'favorites' ? '⭐ Favorites' : t === 'quiz' ? '� Quiz' : t === 'pyq' ? '📝 PYQ' : t === 'mock' ? '🧪 Mock Test' : t === 'users' ? '👥 Users' : '⚙️ Settings'}
             </button>
           ))}
         </aside>
@@ -907,6 +945,10 @@ export default function DashboardPage() {
 
           {tab === 'quiz' && (
             <QuizPanel />
+          )}
+
+          {tab === 'mock' && (
+            <MockTestPanel />
           )}
 
           {tab === 'pyq' && (

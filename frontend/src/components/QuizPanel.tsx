@@ -291,7 +291,12 @@ export default function QuizPanel() {
               key={s}
               className={`btn ${subject === s ? '' : 'sec'}`}
               style={{ padding: '6px 12px', fontSize: '0.78rem' }}
-              onClick={() => setSubject(s)}
+              onClick={() => {
+                setSubject(s);
+                if (mode === 'live' && s !== 'All') {
+                  loadSaved({ silent: true });
+                }
+              }}
             >
               {s}
             </button>

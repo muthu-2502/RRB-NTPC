@@ -1,7 +1,19 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   async rewrites() {
-    return [{ source: '/api/:path*', destination: 'http://localhost:3001/api/:path*' }];
+    return [
+      { source: '/api/:path*', destination: 'http://localhost:3001/api/:path*' },
+      { source: '/dashboard', destination: '/' },
+      { source: '/syllabus', destination: '/?tab=syllabus' },
+      { source: '/schedule', destination: '/?tab=schedule' },
+      { source: '/formulas', destination: '/?tab=formulas' },
+      { source: '/favorites', destination: '/?tab=favorites' },
+      { source: '/quiz', destination: '/?tab=quiz' },
+      { source: '/mock', destination: '/?tab=mock' },
+      { source: '/pyq', destination: '/?tab=pyq' },
+      { source: '/users', destination: '/?tab=users' },
+      { source: '/settings', destination: '/?tab=settings' },
+    ];
   },
   async headers() {
     return [

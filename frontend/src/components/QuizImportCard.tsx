@@ -204,128 +204,151 @@ export default function QuizImportCard() {
     }
   };
 
-  const handleFileUpload = (file: File) => {
-    setImportMsg('');
-    setVerifiedItems(null);
+  const readFileAsText = (file: File) =>
+    new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (ev) => resolve(String(ev.target?.result || ''));
+      reader.onerror = () => reject(new Error(`Failed to read ${file.name}`));
+      reader.readAsText(file);
+    });
+
+  const readFileAsArrayBuffer = (file: File) =>
+    new Promise<ArrayBuffer>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (ev) => resolve(ev.target?.result as ArrayBuffer);
+      reader.onerror = () => reject(new Error(`Failed to read ${file.name}`));
+      reader.readAsArrayBuffer(file);
+    });
+
+  const readFileAsDataURL = (file: File) =>
+    new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (ev) => resolve(String(ev.target?.result || ''));
+      reader.onerror = () => reject(new Error(`Failed to read ${file.name}`));
+      reader.readAsDataURL(file);
+    });
+
+  const parseSingleFile = async (file: File): Promise<{ items: NormalizedQuestion[]; error?: string }> => {
     const ext = file.name.split('.').pop()?.toLowerCase();
 
-    if (ext === 'json') {
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        try {
-          const parsed = JSON.parse(String(ev.target?.result || '[]'));
-          const rawList = Array.isArray(parsed) ? parsed : [parsed];
-          const formatted = JSON.stringify(rawList.map(normalizeRow), null, 2);
-          setImportText(formatted);
-          const checked = validateList(rawList);
-          setVerifiedItems(checked);
-          setImportMsg(`✅ Loaded & verified ${checked.length} question(s) from ${file.name}. Review and click "Upload to DB".`);
-        } catch (e: any) {
-          setImportMsg(`❌ Invalid JSON file: ${e?.message}`);
-        }
-      };
-      reader.readAsText(file);
-      return;
-    }
+    try {
+      if (ext === 'json') {
+        const text = await readFileAsText(file);
+        const parsed = JSON.parse(text || '[]');
+        const rawList = Array.isArray(parsed) ? parsed : [parsed];
+        return { items: rawList.map(normalizeRow) };
+      }
 
-    if (ext === 'csv' || ext === 'xlsx' || ext === 'xls') {
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        try {
-          const data = new Uint8Array(ev.target?.result as ArrayBuffer);
-          const workbook = XLSX.read(data, { type: 'array' });
-          const sheet = workbook.Sheets[workbook.SheetNames[0]];
-          const rows = XLSX.utils.sheet_to_json(sheet);
-          const cleaned = rows.map(normalizeRow).filter((q) => q.question);
-          setImportText(JSON.stringify(cleaned, null, 2));
-          setVerifiedItems(validateList(cleaned));
-          setImportMsg(`✅ Converted ${cleaned.length} question(s) from ${file.name}. Review and click "Upload to DB".`);
-        } catch (e: any) {
-          setImportMsg(`❌ Failed to convert ${file.name}: ${e?.message}`);
-        }
-      };
-      reader.readAsArrayBuffer(file);
-      return;
-    }
+      if (ext === 'csv' || ext === 'xlsx' || ext === 'xls') {
+        const buf = await readFileAsArrayBuffer(file);
+        const data = new Uint8Array(buf);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet);
+        const cleaned = rows.map(normalizeRow).filter((q) => q.question);
+        return { items: cleaned };
+      }
 
-    if (ext === 'pdf') {
-      setImportMsg(`⏳ Parsing ${file.name} to JSON...`);
-      const reader = new FileReader();
-      reader.onload = async (ev) => {
-        try {
-          const dataUrl = String(ev.target?.result || '');
-          const res = await fetch('/api/study/import-pdf', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ fileBase64: dataUrl, fileName: file.name, examYear: 'CBT-1 2026' }),
+      if (ext === 'pdf') {
+        const dataUrl = await readFileAsDataURL(file);
+        const res = await fetch('/api/study/import-pdf', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fileBase64: dataUrl, fileName: file.name, examYear: 'CBT-1 2026' }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return { items: [], error: `${file.name}: Server error (${res.status}) ${data?.message || data?.error || res.statusText}` };
+        }
+        if (data?.ok && Array.isArray(data.questions)) {
+          return { items: data.questions.map(normalizeRow) };
+        }
+        return { items: [], error: `${file.name}: ${data?.error || 'Failed to parse PDF'}` };
+      }
+
+      if (ext === 'txt' || ext === 'md') {
+        const text = await readFileAsText(file);
+        const blocks = text.split(/\n(?=Q\d+[\s.:)]+)/i).filter((b) => b.trim());
+        const extracted: any[] = [];
+        for (const block of blocks) {
+          const m = block.match(/^Q\d+[\s.:)]*([^\n]*)\n([\s\S]*?)A[.)]\s*([\s\S]*?)B[.)]\s*([\s\S]*?)C[.)]\s*([\s\S]*?)D[.)]\s*([\s\S]*?)(?=\nAnswer\s*:|\nSolution\s*:|\nQ\d+[\s.:)]|$)/i);
+          if (!m) continue;
+          const rawOpts = [m[3], m[4], m[5], m[6]].map((o) => o.replace(/\s+/g, ' ').trim());
+          let correctIdx = rawOpts.findIndex((o) => o.includes('✓'));
+          const ansMatch = block.match(/Answer\s*:\s*([A-D1-4])/i);
+          if (correctIdx < 0 && ansMatch) {
+            const a = ansMatch[1].toUpperCase();
+            correctIdx = a === 'B' || a === '2' ? 1 : a === 'C' || a === '3' ? 2 : a === 'D' || a === '4' ? 3 : 0;
+          }
+          const cleanOpts = rawOpts.map((o) => o.replace(/✓/g, '').trim());
+          const solMatch = block.match(/Solution\s*:\s*([\s\S]*?)(?=\nQ\d+[\s.:)]|$)/i);
+          extracted.push({
+            subject: 'GA',
+            topic: (m[1] || '').trim(),
+            question: (m[2] || '').replace(/\s+/g, ' ').trim(),
+            options: cleanOpts,
+            correct_index: correctIdx >= 0 ? correctIdx : 0,
+            solution_steps: solMatch ? solMatch[1].trim() : '',
+            shortcut_tip: `Source: ${file.name}`,
+            exam_year: 'CBT-1 2026',
+            is_repeated: true,
+            repeat_count: 1,
           });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok) {
-            setImportMsg(`❌ Server error (${res.status}): ${data?.message || data?.error || res.statusText}`);
-          } else if (data?.ok && Array.isArray(data.questions)) {
-            setImportText(JSON.stringify(data.questions, null, 2));
-            setVerifiedItems(validateList(data.questions));
-            setImportMsg(`✅ Extracted ${data.extracted} question(s) from ${file.name}. Review and click "Upload to DB".`);
-          } else {
-            setImportMsg(`❌ ${data?.error || 'Failed to parse PDF'}`);
-          }
-        } catch (e: any) {
-          setImportMsg(`❌ PDF upload error: ${e?.message}`);
         }
-      };
-      reader.readAsDataURL(file);
+        if (extracted.length === 0) {
+          return { items: [], error: `${file.name}: No Q1 / A) B) C) D) questions found` };
+        }
+        return { items: extracted.map(normalizeRow) };
+      }
+
+      return { items: [], error: `${file.name}: Unsupported format (.${ext || '?'})` };
+    } catch (e: any) {
+      return { items: [], error: `${file.name}: ${e?.message || 'Parse error'}` };
+    }
+  };
+
+  const handleFilesUpload = async (fileList: FileList) => {
+    const files = Array.from(fileList);
+    if (files.length === 0) return;
+
+    setVerifiedItems(null);
+    setImportMsg(`⏳ Processing ${files.length} file(s)...`);
+
+    const combined: NormalizedQuestion[] = [];
+    const failed: string[] = [];
+    let okFiles = 0;
+
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      if (files.length > 1) {
+        setImportMsg(`⏳ Processing file ${i + 1}/${files.length}: ${f.name}...`);
+      }
+      const { items, error } = await parseSingleFile(f);
+      if (error) {
+        failed.push(error);
+      } else {
+        okFiles += 1;
+        combined.push(...items);
+      }
+    }
+
+    if (combined.length === 0) {
+      setImportMsg(`❌ ${failed.join(' | ') || 'No questions extracted from selected file(s).'}`);
       return;
     }
 
-    if (ext === 'txt' || ext === 'md') {
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        try {
-          const text = String(ev.target?.result || '');
-          const blocks = text.split(/\n(?=Q\d+[\s.:)]+)/i).filter((b) => b.trim());
-          const extracted: any[] = [];
-          for (const block of blocks) {
-            const m = block.match(/^Q\d+[\s.:)]*([^\n]*)\n([\s\S]*?)A[.)]\s*([\s\S]*?)B[.)]\s*([\s\S]*?)C[.)]\s*([\s\S]*?)D[.)]\s*([\s\S]*?)(?=\nAnswer\s*:|\nSolution\s*:|\nQ\d+[\s.:)]|$)/i);
-            if (!m) continue;
-            const rawOpts = [m[3], m[4], m[5], m[6]].map((o) => o.replace(/\s+/g, ' ').trim());
-            let correctIdx = rawOpts.findIndex((o) => o.includes('✓'));
-            const ansMatch = block.match(/Answer\s*:\s*([A-D1-4])/i);
-            if (correctIdx < 0 && ansMatch) {
-              const a = ansMatch[1].toUpperCase();
-              correctIdx = a === 'B' || a === '2' ? 1 : a === 'C' || a === '3' ? 2 : a === 'D' || a === '4' ? 3 : 0;
-            }
-            const cleanOpts = rawOpts.map((o) => o.replace(/✓/g, '').trim());
-            const solMatch = block.match(/Solution\s*:\s*([\s\S]*?)(?=\nQ\d+[\s.:)]|$)/i);
-            extracted.push({
-              subject: 'GA',
-              topic: (m[1] || '').trim(),
-              question: (m[2] || '').replace(/\s+/g, ' ').trim(),
-              options: cleanOpts,
-              correct_index: correctIdx >= 0 ? correctIdx : 0,
-              solution_steps: solMatch ? solMatch[1].trim() : '',
-              shortcut_tip: `Source: ${file.name}`,
-              exam_year: 'CBT-1 2026',
-              is_repeated: true,
-              repeat_count: 1,
-            });
-          }
-          if (extracted.length === 0) {
-            setImportMsg(`❌ Could not find Q1 / A) B) C) D) formatted questions in ${file.name}.`);
-            return;
-          }
-          const normalized = extracted.map(normalizeRow);
-          setImportText(JSON.stringify(normalized, null, 2));
-          setVerifiedItems(validateList(normalized));
-          setImportMsg(`✅ Auto-converted ${normalized.length} question(s) from ${file.name}. Review preview and click "Upload to DB".`);
-        } catch (e: any) {
-          setImportMsg(`❌ Failed to parse ${file.name}: ${e?.message}`);
-        }
-      };
-      reader.readAsText(file);
-      return;
-    }
+    const formatted = JSON.stringify(combined, null, 2);
+    setImportText(formatted);
+    const checked = validateList(combined);
+    setVerifiedItems(checked);
 
-    setImportMsg('❌ Supported formats: .json, .csv, .xlsx, .xls, .pdf, .txt, .md');
+    const errCount = checked.filter((item) => item.errors.length > 0).length;
+    const failNote = failed.length > 0 ? ` (${failed.length} failed: ${failed.join('; ')})` : '';
+    if (errCount === 0 && failed.length === 0) {
+      setImportMsg(`✅ Loaded & verified ${checked.length} question(s) from ${okFiles} file(s)! Review and click "Upload to DB".`);
+    } else {
+      setImportMsg(`⚠️ Loaded ${checked.length} question(s) from ${okFiles}/${files.length} file(s)${failNote}. ${errCount > 0 ? `${errCount} item(s) have errors.` : 'Review and click "Upload to DB".'}`);
+    }
   };
 
   const broadcastQuizUpdate = (version?: number, added?: number, updatedAt?: string) => {
@@ -451,14 +474,16 @@ export default function QuizImportCard() {
         </button>
 
         <label className="btn sec" style={{ cursor: 'pointer', fontSize: '0.8rem' }}>
-          📁 Load File (.json / .csv / .xlsx / .pdf / .txt / .md)
+          📁 Load Files (.json / .csv / .xlsx / .pdf / .txt / .md)
           <input
             type="file"
+            multiple
             accept=".pdf,.json,.csv,.xlsx,.xls,.txt,.md,application/pdf,application/json,text/csv,text/plain"
             style={{ display: 'none' }}
             onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) handleFileUpload(file);
+              if (e.target.files && e.target.files.length > 0) {
+                handleFilesUpload(e.target.files);
+              }
               e.target.value = '';
             }}
           />
