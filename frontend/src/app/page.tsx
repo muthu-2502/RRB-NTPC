@@ -4,6 +4,11 @@ import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Toolti
 import jsPDF from 'jspdf';
 import * as XLSX from 'xlsx';
 import ProFeaturesPanel from '../components/ProFeaturesPanel';
+import AnalogClock from '../components/AnalogClock';
+import QuizPanel from '../components/QuizPanel';
+import QuizImportCard from '../components/QuizImportCard';
+import DbStatsCard from '../components/DbStatsCard';
+import ExamPatternAnnouncementModal from '../components/ExamPatternAnnouncementModal';
 
 const SECTIONS = [
   {
@@ -83,6 +88,7 @@ export default function DashboardPage() {
   const [unlocked, setUnlocked] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showLoginPwd, setShowLoginPwd] = useState(false);
   const [err, setErr] = useState('');
   const [tab, setTab] = useState('dashboard');
   const [subTab, setSubTab] = useState('all');
@@ -167,11 +173,13 @@ export default function DashboardPage() {
     const savedDarkMode = sessionStorage.getItem('darkMode') === 'true';
     setDarkMode(savedDarkMode);
     document.body.setAttribute('data-theme', savedDarkMode ? 'dark' : 'light');
+    document.documentElement.classList.toggle('dark', savedDarkMode);
     
     const savedRole = sessionStorage.getItem('rrb_ntpc_role') || 'ADMIN';
     setUserRole(savedRole);
     
-    const savedProfile = localStorage.getItem('rrb_ntpc_profile');
+    const userEmailKey = (sessionStorage.getItem('rrb_ntpc_email') || 'default').trim().toLowerCase();
+    const savedProfile = localStorage.getItem(`rrb_ntpc_profile_${userEmailKey}`);
     if (savedProfile) {
       try {
         setProfile(JSON.parse(savedProfile));
@@ -361,10 +369,51 @@ export default function DashboardPage() {
     return (
       <div className="lock-overlay">
         <form className="lock-card" onSubmit={handleLogin}>
-          <h2>🔒 RRB NTPC Dashboard</h2>
-          <p style={{ color: '#64748b', fontSize: '0.86rem' }}>Admin Sign In (Next.js + NestJS)</p>
-          <input type="email" placeholder="muthukrishna99647@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <h2 style={{ marginBottom: 18 }}>🔒 RRB NTPC Dashboard</h2>
+          <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <div style={{ position: 'relative', marginBottom: 12 }}>
+            <input
+              type={showLoginPwd ? 'text' : 'password'}
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              style={{ marginBottom: 0, paddingRight: 42 }}
+            />
+            <button
+              type="button"
+              onClick={() => setShowLoginPwd(prev => !prev)}
+              aria-label={showLoginPwd ? 'Hide password' : 'Show password'}
+              title={showLoginPwd ? 'Hide password' : 'Show password'}
+              style={{
+                position: 'absolute',
+                right: 10,
+                top: '50%',
+                transform: 'translateY(-50%)',
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                color: 'var(--muted)',
+                padding: 4,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {showLoginPwd ? (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                  <line x1="1" y1="1" x2="23" y2="23" />
+                </svg>
+              ) : (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              )}
+            </button>
+          </div>
           <button className="btn" style={{ width: '100%' }} type="submit">Sign In</button>
           {err && <div style={{ color: '#e11d48', fontSize: '0.82rem', marginTop: 8 }}>{err}</div>}
         </form>
@@ -374,6 +423,7 @@ export default function DashboardPage() {
 
   return (
     <>
+      <ExamPatternAnnouncementModal />
       <header className="topbar">
         <div>
           <strong>RRB NTPC – Study Plan &amp; Tracker</strong>
@@ -386,7 +436,7 @@ export default function DashboardPage() {
             className="btn sec"
             onClick={() => {
               setTab('settings');
-              setSettingsTab('profile');
+              setSettingsSubTab('profile');
             }}
             style={{ padding: '6px 12px', fontSize: '0.8rem', borderRadius: 999 }}
             title="Open Profile"
@@ -398,6 +448,7 @@ export default function DashboardPage() {
             setDarkMode(newMode);
             sessionStorage.setItem('darkMode', String(newMode));
             document.body.setAttribute('data-theme', newMode ? 'dark' : 'light');
+            document.documentElement.classList.toggle('dark', newMode);
           }}>
             {darkMode ? '☀️' : '🌙'}
           </button>
@@ -437,10 +488,11 @@ export default function DashboardPage() {
       </header>
 
       <div className="container">
-        <aside className="card" style={{ position: 'sticky', top: 80 }}>
-          {['dashboard', 'syllabus', 'schedule', 'formulas', 'favorites', 'quiz', 'pyq', ...(canDelete ? ['settings'] : [])].map((t) => (
-            <button key={t} className={`btn ${tab === t ? '' : 'sec'}`} style={{ width: '100%', marginBottom: 6, textAlign: 'left' }} onClick={() => setTab(t)}>
-              {t === 'dashboard' ? '📊 Dashboard' : t === 'syllabus' ? '� Syllabus' : t === 'schedule' ? '📅 Schedule' : t === 'formulas' ? '📐 Formulas' : t === 'favorites' ? '⭐ Favorites' : t === 'quiz' ? '� Quiz' : t === 'pyq' ? '📝 PYQ' : '⚙️ Settings'}
+        <aside className="sidebar" style={{ minHeight: 'calc(100vh - 110px)', display: 'flex', flexDirection: 'column' }}>
+          <AnalogClock />
+          {['dashboard', 'syllabus', 'schedule', 'formulas', 'favorites', 'quiz', 'pyq', ...(canDelete ? ['users'] : []), 'settings'].map((t) => (
+            <button key={t} className={`btn ${(t === 'users' ? (tab === 'settings' && settingsSubTab === 'users') : t === 'settings' ? (tab === 'settings' && settingsSubTab !== 'users' && settingsSubTab !== 'profile') : tab === t) ? '' : 'sec'}`} style={{ width: '100%', marginBottom: 10, padding: '11px 14px', justifyContent: 'flex-start', fontSize: '0.9rem' }} onClick={() => { if (t === 'users') { setTab('settings'); setSettingsSubTab('users'); } else if (t === 'settings') { setTab('settings'); setSettingsSubTab('general'); } else { setTab(t); } }}>
+              {t === 'dashboard' ? '📊 Dashboard' : t === 'syllabus' ? '� Syllabus' : t === 'schedule' ? '📅 Schedule' : t === 'formulas' ? '📐 Formulas' : t === 'favorites' ? '⭐ Favorites' : t === 'quiz' ? '� Quiz' : t === 'pyq' ? '📝 PYQ' : t === 'users' ? '👥 Users' : '⚙️ Settings'}
             </button>
           ))}
         </aside>
@@ -500,81 +552,6 @@ export default function DashboardPage() {
                   {userRole === 'ADMIN' && '🔴 You have full admin access including user management'}
                   {userRole === 'EDITOR' && '🟡 You can create and edit content but cannot delete or manage users'}
                   {userRole === 'VIEWER' && '🟢 You have read-only access to view all content'}
-                </div>
-              </div>
-
-              <div className="card" style={{ marginTop: 20 }}>
-                <h3 style={{ marginTop: 0, marginBottom: '16px', color: 'var(--text)', fontSize: '0.95rem' }}>📋 Feature Permissions</h3>
-                <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
-                    <thead>
-                      <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                        <th style={{ textAlign: 'left', padding: '10px', color: 'var(--muted)', fontWeight: 600 }}>Feature</th>
-                        <th style={{ textAlign: 'center', padding: '10px', color: 'var(--muted)', fontWeight: 600 }}>ADMIN</th>
-                        <th style={{ textAlign: 'center', padding: '10px', color: 'var(--muted)', fontWeight: 600 }}>EDITOR</th>
-                        <th style={{ textAlign: 'center', padding: '10px', color: 'var(--muted)', fontWeight: 600 }}>VIEWER</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                        <td style={{ padding: '10px', color: 'var(--text)' }}>View Dashboard</td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#22c55e', fontSize: '1.1rem' }}>✓</span></td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#22c55e', fontSize: '1.1rem' }}>✓</span></td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#22c55e', fontSize: '1.1rem' }}>✓</span></td>
-                      </tr>
-                      <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                        <td style={{ padding: '10px', color: 'var(--text)' }}>Edit Syllabus Progress</td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#22c55e', fontSize: '1.1rem' }}>✓</span></td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#22c55e', fontSize: '1.1rem' }}>✓</span></td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#ef4444', fontSize: '1.1rem' }}>✗ 🔒</span></td>
-                      </tr>
-                      <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                        <td style={{ padding: '10px', color: 'var(--text)' }}>Add Schedule</td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#22c55e', fontSize: '1.1rem' }}>✓</span></td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#22c55e', fontSize: '1.1rem' }}>✓</span></td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#ef4444', fontSize: '1.1rem' }}>✗ 🔒</span></td>
-                      </tr>
-                      <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                        <td style={{ padding: '10px', color: 'var(--text)' }}>Delete Schedule</td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#22c55e', fontSize: '1.1rem' }}>✓</span></td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#ef4444', fontSize: '1.1rem' }}>✗ 🔒</span></td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#ef4444', fontSize: '1.1rem' }}>✗ 🔒</span></td>
-                      </tr>
-                      <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                        <td style={{ padding: '10px', color: 'var(--text)' }}>Edit Notes</td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#22c55e', fontSize: '1.1rem' }}>✓</span></td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#22c55e', fontSize: '1.1rem' }}>✓</span></td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#ef4444', fontSize: '1.1rem' }}>✗ 🔒</span></td>
-                      </tr>
-                      <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                        <td style={{ padding: '10px', color: 'var(--text)' }}>Settings Tab</td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#22c55e', fontSize: '1.1rem' }}>✓</span></td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#ef4444', fontSize: '1.1rem' }}>✗ 🔒</span></td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#ef4444', fontSize: '1.1rem' }}>✗ 🔒</span></td>
-                      </tr>
-                      <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                        <td style={{ padding: '10px', color: 'var(--text)' }}>User Management</td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#22c55e', fontSize: '1.1rem' }}>✓</span></td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#ef4444', fontSize: '1.1rem' }}>✗ 🔒</span></td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#ef4444', fontSize: '1.1rem' }}>✗ 🔒</span></td>
-                      </tr>
-                      <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                        <td style={{ padding: '10px', color: 'var(--text)' }}>Export Data</td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#22c55e', fontSize: '1.1rem' }}>✓</span></td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#22c55e', fontSize: '1.1rem' }}>✓</span></td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#22c55e', fontSize: '1.1rem' }}>✓</span></td>
-                      </tr>
-                      <tr>
-                        <td style={{ padding: '10px', color: 'var(--text)' }}>Change Password</td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#22c55e', fontSize: '1.1rem' }}>✓</span></td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#22c55e', fontSize: '1.1rem' }}>✓</span></td>
-                        <td style={{ textAlign: 'center', padding: '10px' }}><span style={{ color: '#22c55e', fontSize: '1.1rem' }}>✓</span></td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                <div style={{ marginTop: 12, fontSize: '0.75rem', color: 'var(--muted)' }}>
-                  <span style={{ color: '#22c55e' }}>✓</span> = Allowed | <span style={{ color: '#ef4444' }}>✗ 🔒</span> = Not allowed (locked)
                 </div>
               </div>
 
@@ -640,65 +617,6 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              <div className="card">
-                <h3 style={{ marginTop: 0, marginBottom: '20px', color: 'var(--text)' }}>🍅 Pomodoro Timer</h3>
-                <div style={{ textAlign: 'center', padding: 20 }}>
-                  <div style={{ fontSize: '3rem', fontWeight: 800, color: 'var(--text)', marginBottom: 16 }}>{pomodoroTime}:00</div>
-                  <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
-                    <button className="btn" onClick={() => {
-                      if (pomodoroActive) {
-                        if (pomodoroInterval) clearInterval(pomodoroInterval);
-                        setPomodoroActive(false);
-                      } else {
-                        setPomodoroActive(true);
-                        const interval = setInterval(() => {
-                          setPomodoroTime(prev => {
-                            if (prev <= 1) {
-                              if (pomodoroInterval) clearInterval(pomodoroInterval);
-                              setPomodoroActive(false);
-                              alert('Pomodoro session complete! Take a 5-minute break.');
-                              return 25;
-                            }
-                            return prev - 1;
-                          });
-                        }, 60000);
-                        setPomodoroInterval(interval);
-                      }
-                    }}>{pomodoroActive ? 'Pause' : 'Start'}</button>
-                    <button className="btn sec" onClick={() => { if (pomodoroInterval) clearInterval(pomodoroInterval); setPomodoroActive(false); setPomodoroTime(25); }}>Reset</button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="card">
-                <h3 style={{ marginTop: 0, marginBottom: '20px', color: 'var(--text)' }}>📝 Mock Test Timer</h3>
-                <div style={{ textAlign: 'center', padding: 20 }}>
-                  <div style={{ fontSize: '3rem', fontWeight: 800, color: 'var(--text)', marginBottom: 16 }}>{mockTestTime}:00</div>
-                  <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
-                    <button className="btn" onClick={() => {
-                      if (mockTestActive) {
-                        if (mockTestInterval) clearInterval(mockTestInterval);
-                        setMockTestActive(false);
-                      } else {
-                        setMockTestActive(true);
-                        const interval = setInterval(() => {
-                          setMockTestTime(prev => {
-                            if (prev <= 1) {
-                              if (mockTestInterval) clearInterval(mockTestInterval);
-                              setMockTestActive(false);
-                              alert('Mock test time complete!');
-                              return 90;
-                            }
-                            return prev - 1;
-                          });
-                        }, 60000);
-                        setMockTestInterval(interval);
-                      }
-                    }}>{mockTestActive ? 'Pause' : 'Start'}</button>
-                    <button className="btn sec" onClick={() => { if (mockTestInterval) clearInterval(mockTestInterval); setMockTestActive(false); setMockTestTime(90); }}>Reset</button>
-                  </div>
-                </div>
-              </div>
             </>
           )}
 
@@ -812,7 +730,23 @@ export default function DashboardPage() {
                     <input type="date" value={newSchedule.date} onChange={(e) => setNewSchedule({ ...newSchedule, date: e.target.value })} style={{ padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 8, background: 'var(--card)', color: 'var(--text)' }} />
                     <input type="time" value={newSchedule.time} onChange={(e) => setNewSchedule({ ...newSchedule, time: e.target.value })} style={{ padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 8, background: 'var(--card)', color: 'var(--text)' }} />
                     <input type="text" placeholder="Topic" value={newSchedule.topic} onChange={(e) => setNewSchedule({ ...newSchedule, topic: e.target.value })} style={{ padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 8, background: 'var(--card)', color: 'var(--text)' }} />
-                    {canWrite && <button className="btn" onClick={() => { setSchedule([...schedule, { ...newSchedule, id: Date.now() }]); setNewSchedule({ title: '', date: '', time: '', topic: '' }); }}>Add</button>}
+                    {canWrite && (
+                      <button
+                        className="btn"
+                        onClick={async () => {
+                          const next = [...schedule, { ...newSchedule, id: Date.now() }];
+                          setSchedule(next);
+                          setNewSchedule({ title: '', date: '', time: '', topic: '' });
+                          await fetch('/api/study', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'x-user-email': sessionStorage.getItem('rrb_ntpc_email') || '' },
+                            body: JSON.stringify({ syllabus_progress: progress, video_watch: videoWatch, daily_schedule: next }),
+                          });
+                        }}
+                      >
+                        Add
+                      </button>
+                    )}
                     {!canWrite && <div style={{ padding: '8px 12px', fontSize: '0.8rem', color: 'var(--muted)', textAlign: 'center' }}>🔒 View-only mode</div>}
                   </div>
                 </div>
@@ -824,7 +758,23 @@ export default function DashboardPage() {
                       <div style={{ fontWeight: 600, color: 'var(--text)' }}>{sch.title}</div>
                       <div style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>{sch.date} at {sch.time} • {sch.topic}</div>
                     </div>
-                    {canDelete && <button className="btn sec" style={{ padding: '4px 8px', fontSize: '0.75rem', color: '#e11d48', borderColor: '#e11d48' }} onClick={() => setSchedule(schedule.filter((s: any) => (s.id || '') !== (sch.id || '')))}>Delete</button>}
+                    {canDelete && (
+                      <button
+                        className="btn sec"
+                        style={{ padding: '4px 8px', fontSize: '0.75rem', color: '#e11d48', borderColor: '#e11d48' }}
+                        onClick={async () => {
+                          const next = schedule.filter((_: any, i: number) => i !== idx);
+                          setSchedule(next);
+                          await fetch('/api/study', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'x-user-email': sessionStorage.getItem('rrb_ntpc_email') || '' },
+                            body: JSON.stringify({ syllabus_progress: progress, video_watch: videoWatch, daily_schedule: next }),
+                          });
+                        }}
+                      >
+                        Delete
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>
@@ -956,32 +906,7 @@ export default function DashboardPage() {
           )}
 
           {tab === 'quiz' && (
-            <div className="card">
-              <h3 style={{ marginTop: 0, marginBottom: '20px', color: 'var(--text)' }}>🎯 Quick Quiz Mode</h3>
-              {!quizMode ? (
-                <div style={{ textAlign: 'center', padding: 40 }}>
-                  <div style={{ fontSize: '0.9rem', color: 'var(--muted)', marginBottom: 16 }}>Test your knowledge with random topic-based questions</div>
-                  <button className="btn" onClick={() => setQuizMode(true)}>Start Quiz</button>
-                </div>
-              ) : (
-                <div>
-                  <div style={{ marginBottom: 20, padding: 16, background: 'var(--bg)', borderRadius: 8 }}>
-                    <h4 style={{ margin: '0 0 12px 0', color: 'var(--text)' }}>Question: What is 15% of 200?</h4>
-                    <div style={{ display: 'grid', gap: 8 }}>
-                      {['25', '30', '35', '40'].map((option) => (
-                        <button key={option} className="btn sec" style={{ border: quizAnswer === option ? '2px solid var(--primary)' : '1px solid var(--border)', background: quizAnswer === option ? 'var(--primary-soft)' : 'var(--card)', color: 'var(--text)' }} onClick={() => setQuizAnswer(option)}>{option}</button>
-                      ))}
-                    </div>
-                  </div>
-                  {quizAnswer && <div style={{ marginTop: 16, padding: 16, borderRadius: 8, background: quizAnswer === '30' ? '#dcfce7' : '#fee2e2', color: quizAnswer === '30' ? '#166534' : '#991b1b' }}>{quizAnswer === '30' ? '✅ Correct! 15% of 200 = 30' : '❌ Incorrect. 15% of 200 = 30'}</div>}
-                  <div style={{ marginTop: 16, display: 'flex', gap: 8 }}>
-                    <button className="btn" onClick={() => { setQuizMode(false); setQuizAnswer(''); if (quizAnswer === '30') setQuizScore(prev => prev + 10); }}>Next Question</button>
-                    <button className="btn sec" onClick={() => setQuizMode(false)}>End Quiz</button>
-                  </div>
-                  <div style={{ marginTop: 12, fontSize: '0.9rem', color: 'var(--muted)' }}>Current Score: {quizScore}/100</div>
-                </div>
-              )}
-            </div>
+            <QuizPanel />
           )}
 
           {tab === 'pyq' && (
@@ -1015,9 +940,101 @@ export default function DashboardPage() {
             <div className="card">
               <h3 style={{ marginTop: 0, marginBottom: '20px', color: 'var(--text)' }}>⚙️ Settings</h3>
               <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
-                <button className={`btn ${settingsSubTab === 'profile' ? '' : 'sec'}`} onClick={() => setSettingsSubTab('profile')}>👤 Profile</button>
+                <button className={`btn ${settingsSubTab === 'general' ? '' : 'sec'}`} onClick={() => setSettingsSubTab('general')}>⚙️ General</button>
                 {canDelete && <button className={`btn ${settingsSubTab === 'users' ? '' : 'sec'}`} onClick={() => setSettingsSubTab('users')}>👥 Users</button>}
               </div>
+              {settingsSubTab === 'general' && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
+                  <div className="item" style={{ padding: 18, flexDirection: 'column', alignItems: 'flex-start', gap: 10 }}>
+                    <div style={{ fontWeight: 700, color: 'var(--text)' }}>🎨 Appearance</div>
+                    <div style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>Switch between Light and Dark theme</div>
+                    <button
+                      className="btn sec"
+                      onClick={() => {
+                        const newMode = !darkMode;
+                        setDarkMode(newMode);
+                        sessionStorage.setItem('darkMode', String(newMode));
+                        document.body.setAttribute('data-theme', newMode ? 'dark' : 'light');
+            document.documentElement.classList.toggle('dark', newMode);
+                      }}
+                    >
+                      {darkMode ? '☀️ Switch to Light Mode' : '🌙 Switch to Dark Mode'}
+                    </button>
+                  </div>
+
+                  <div className="item" style={{ padding: 18, flexDirection: 'column', alignItems: 'flex-start', gap: 10 }}>
+                    <div style={{ fontWeight: 700, color: 'var(--text)' }}>📄 Export Progress</div>
+                    <div style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>Download your full RRB NTPC progress report</div>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <button
+                        className="btn sec"
+                        onClick={() => {
+                          const doc = new jsPDF();
+                          doc.setFontSize(20);
+                          doc.text('RRB NTPC Progress', 20, 20);
+                          doc.setFontSize(12);
+                          let y = 30;
+                          SECTIONS.forEach(sec => {
+                            doc.text(sec.title, 20, y);
+                            y += 10;
+                            sec.items.forEach((itemObj, idx) => {
+                              const item = typeof itemObj === 'string' ? itemObj : itemObj.name;
+                              doc.text(`${progress[`${sec.id}_${idx}`] ? '✓' : '○'} ${item}`, 25, y);
+                              y += 7;
+                            });
+                            y += 10;
+                          });
+                          doc.save('rrb_ntpc_progress.pdf');
+                        }}
+                      >
+                        📄 Export PDF
+                      </button>
+                      <button
+                        className="btn sec"
+                        onClick={() => {
+                          const data = SECTIONS.flatMap(sec =>
+                            sec.items.map((itemObj, idx) => {
+                              const item = typeof itemObj === 'string' ? itemObj : itemObj.name;
+                              return { Subject: sec.title, Topic: item, Status: progress[`${sec.id}_${idx}`] ? 'Completed' : 'Pending' };
+                            })
+                          );
+                          const ws = XLSX.utils.json_to_sheet(data);
+                          const wb = XLSX.utils.book_new();
+                          XLSX.utils.book_append_sheet(wb, ws, 'Progress');
+                          XLSX.writeFile(wb, 'rrb_ntpc_progress.xlsx');
+                        }}
+                      >
+                        📊 Export Excel
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="item" style={{ padding: 18, flexDirection: 'column', alignItems: 'flex-start', gap: 10 }}>
+                    <div style={{ fontWeight: 700, color: 'var(--text)' }}>🔐 Account &amp; Security</div>
+                    <div style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>
+                      Signed in as {sessionStorage.getItem('rrb_ntpc_email') || 'User'}
+                    </div>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <button className="btn" onClick={() => setShowPwdModal(true)}>Change Password</button>
+                      <button
+                        className="btn sec"
+                        style={{ color: '#e11d48', borderColor: '#e11d48' }}
+                        onClick={() => {
+                          sessionStorage.removeItem('rrb_ntpc_unlocked');
+                          sessionStorage.removeItem('rrb_ntpc_email');
+                          sessionStorage.removeItem('rrb_ntpc_role');
+                          setUnlocked(false);
+                        }}
+                      >
+                        Sign Out
+                      </button>
+                    </div>
+                  </div>
+
+                  {canDelete && <QuizImportCard />}
+                  {canDelete && <DbStatsCard />}
+                </div>
+              )}
               {settingsSubTab === 'profile' && (
                 <div className="card">
                   <h3 style={{ marginTop: 0, marginBottom: '20px', color: 'var(--text)' }}>👤 My Profile</h3>
@@ -1159,8 +1176,37 @@ export default function DashboardPage() {
                   </div>
 
                   <div style={{ marginTop: 24, display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                    <button className="btn" onClick={() => { localStorage.setItem('rrb_ntpc_profile', JSON.stringify(profile)); alert('Profile saved successfully!'); }}>💾 Save Profile</button>
-                    <button className="btn sec" onClick={() => { if (confirm('Clear all profile data?')) { setProfile({ name: '', age: '', qualification: '', picture: '', examRegNo: '', category: 'General', gender: 'Male', dob: '', phone: '', education: '', examCenter: '', preparationLevel: 'Beginner', targetScore: '80', studyStartDate: '', prevAttempts: '0', weakAreas: '', dailyStudyHours: '4', notifications: true }); localStorage.removeItem('rrb_ntpc_profile'); } }}>🗑️ Clear</button>
+                    <button
+                      className="btn"
+                      onClick={async () => {
+                        const userEmailKey = (sessionStorage.getItem('rrb_ntpc_email') || '').trim().toLowerCase();
+                        if (userEmailKey) {
+                          localStorage.setItem(`rrb_ntpc_profile_${userEmailKey}`, JSON.stringify(profile));
+                          try {
+                            await fetch('/api/study/update-profile', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ email: userEmailKey, full_name: profile.name || '', profile_data: profile }),
+                            });
+                          } catch {}
+                        }
+                        alert('Profile saved successfully!');
+                      }}
+                    >
+                      💾 Save Profile
+                    </button>
+                    <button
+                      className="btn sec"
+                      onClick={() => {
+                        if (confirm('Clear all profile data?')) {
+                          setProfile({ name: '', age: '', qualification: '', picture: '', examRegNo: '', category: 'General', gender: 'Male', dob: '', phone: '', education: '', examCenter: '', preparationLevel: 'Beginner', targetScore: '80', studyStartDate: '', prevAttempts: '0', weakAreas: '', dailyStudyHours: '4', notifications: true });
+                          const userEmailKey = (sessionStorage.getItem('rrb_ntpc_email') || '').trim().toLowerCase();
+                          if (userEmailKey) localStorage.removeItem(`rrb_ntpc_profile_${userEmailKey}`);
+                        }
+                      }}
+                    >
+                      🗑️ Clear
+                    </button>
                   </div>
                   {!canWrite && (
                     <div style={{ marginTop: 16, padding: 12, background: 'var(--bg)', borderRadius: 8, fontSize: '0.85rem', color: 'var(--muted)', textAlign: 'center' }}>
