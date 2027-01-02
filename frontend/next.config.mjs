@@ -2,7 +2,7 @@
 const nextConfig = {
   async rewrites() {
     return [
-      { source: '/api/:path*', destination: `${process.env.BACKEND_URL || 'http://localhost:3001'}/api/:path*` },
+      { source: '/api/:path*', destination: `${process.env.BACKEND_URL || 'https://rrb-ntpc-6l3r.vercel.app'}/api/:path*` },
       { source: '/dashboard', destination: '/' },
       { source: '/syllabus', destination: '/?tab=syllabus' },
       { source: '/schedule', destination: '/?tab=schedule' },
