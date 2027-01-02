@@ -52,23 +52,164 @@ export class StudyService {
   }
   async getState(userEmail?: string) {
     const rowId = userEmail ? userEmail.trim().toLowerCase() : 'default';
-    const { data, error } = await supabase
-      .from('rrb_ntpc_state')
-      .select('*')
-      .eq('id', rowId)
-      .single();
+    const [{ data, error }, { data: globalRow }] = await Promise.all([
+      supabase.from('rrb_ntpc_state').select('*').eq('id', rowId).single(),
+      supabase.from('rrb_ntpc_state').select('topic_youtube_urls').eq('id', 'global_video_urls').single(),
+    ]);
 
+    const globalUrls = globalRow?.topic_youtube_urls || {};
     if (error) {
-      return { id: rowId, syllabus_progress: {}, video_watch: {}, daily_schedule: [] };
+      return { id: rowId, syllabus_progress: {}, completed_topics: [], incomplete_topics: [], topic_youtube_urls: globalUrls, video_watch: {}, daily_schedule: [] };
     }
-    return data || { id: rowId, syllabus_progress: {}, video_watch: {}, daily_schedule: [] };
+    return {
+      ...(data || { id: rowId, syllabus_progress: {}, completed_topics: [], incomplete_topics: [], video_watch: {}, daily_schedule: [] }),
+      topic_youtube_urls: { ...globalUrls, ...(data?.topic_youtube_urls || {}) },
+    };
   }
 
-  async saveState(body: { syllabus_progress: any; video_watch: any; daily_schedule: any[]; extra_state?: any }, userEmail?: string) {
+  async getGlobalVideoUrls() {
+    const { data, error } = await supabase
+      .from('rrb_ntpc_state')
+      .select('topic_youtube_urls')
+      .eq('id', 'global_video_urls')
+      .single();
+
+    if (error) return { ok: true, topic_youtube_urls: {} };
+    return { ok: true, topic_youtube_urls: data?.topic_youtube_urls || {} };
+  }
+
+  async saveGlobalVideoUrl(topicKey: string, url: string, adminEmail?: string) {
+    if (!topicKey) return { ok: false, error: 'topicKey is required' };
+    if (adminEmail) {
+      const { data: user } = await supabase
+        .from('rrb_ntpc_users')
+        .select('role')
+        .eq('email', adminEmail.trim().toLowerCase())
+        .single();
+      if (!user || user.role !== 'ADMIN') {
+        return { ok: false, error: 'Only ADMIN can update global video URLs' };
+      }
+    }
+
+    const { data: existing } = await supabase
+      .from('rrb_ntpc_state')
+      .select('topic_youtube_urls')
+      .eq('id', 'global_video_urls')
+      .single();
+
+    const currentUrls = { ...(existing?.topic_youtube_urls || {}) };
+    if (url && url.trim()) {
+      currentUrls[topicKey] = url.trim();
+    } else {
+      delete currentUrls[topicKey];
+    }
+
+    const { error } = await supabase
+      .from('rrb_ntpc_state')
+      .upsert({
+        id: 'global_video_urls',
+        topic_youtube_urls: currentUrls,
+        updated_at: new Date().toISOString(),
+      });
+
+    if (error) {
+      console.error(`[Video URLs] Save FAILED for ${topicKey}:`, error.message);
+      return { ok: false, error: error.message };
+    }
+    console.log(`[Video URLs] Saved ${topicKey} by ${adminEmail || 'unknown'} -> ${url ? url.trim() : '(cleared)'}`);
+    return { ok: true, topic_youtube_urls: currentUrls };
+  }
+
+  async getGlobalAnnouncement() {
+    const { data, error } = await supabase
+      .from('rrb_ntpc_state')
+      .select('extra_state')
+      .eq('id', 'global_announcement')
+      .single();
+
+    if (error || !data?.extra_state) return { ok: true, announcement: null };
+    return { ok: true, announcement: data.extra_state };
+  }
+
+  async saveGlobalAnnouncement(announcement: any, adminEmail?: string) {
+    if (adminEmail) {
+      const { data: user } = await supabase
+        .from('rrb_ntpc_users')
+        .select('role')
+        .eq('email', adminEmail.trim().toLowerCase())
+        .single();
+      if (!user || user.role !== 'ADMIN') {
+        return { ok: false, error: 'Only ADMIN can post announcements' };
+      }
+    }
+
+    const { error } = await supabase
+      .from('rrb_ntpc_state')
+      .upsert({
+        id: 'global_announcement',
+        extra_state: announcement || null,
+        updated_at: new Date().toISOString(),
+      });
+
+    if (error) {
+      console.error(`[Announcement] Save FAILED:`, error.message);
+      return { ok: false, error: error.message };
+    }
+
+    if (announcement) {
+      const { data: histRow } = await supabase
+        .from('rrb_ntpc_state')
+        .select('extra_state')
+        .eq('id', 'announcement_history')
+        .single();
+      const prevHistory: any[] = Array.isArray(histRow?.extra_state) ? histRow.extra_state : [];
+      const entry = {
+        ...announcement,
+        id: Date.now(),
+        postedBy: adminEmail || 'admin',
+      };
+      const nextHistory = [entry, ...prevHistory].slice(0, 20);
+      await supabase.from('rrb_ntpc_state').upsert({
+        id: 'announcement_history',
+        extra_state: nextHistory,
+        updated_at: new Date().toISOString(),
+      });
+    }
+
+    console.log(`[Announcement] ${announcement ? `Posted "${announcement.title}"${announcement.pdfName ? ` (PDF: ${announcement.pdfName})` : ''}` : 'Reset to default'} by ${adminEmail || 'unknown'}`);
+    return { ok: true, announcement: announcement || null };
+  }
+
+  async getAnnouncementHistory() {
+    const { data, error } = await supabase
+      .from('rrb_ntpc_state')
+      .select('extra_state')
+      .eq('id', 'announcement_history')
+      .single();
+
+    if (error || !Array.isArray(data?.extra_state)) {
+      return { ok: true, history: [] };
+    }
+    return { ok: true, history: data.extra_state };
+  }
+
+  async saveState(body: { syllabus_progress: any; video_watch: any; daily_schedule: any[]; extra_state?: any; topic_youtube_urls?: any }, userEmail?: string) {
     const rowId = userEmail ? userEmail.trim().toLowerCase() : 'default';
+
+    const completedTopics = Object.entries(body.syllabus_progress || {})
+      .filter(([_, done]) => done)
+      .map(([key, _]) => key);
+
+    const incompleteTopics = Object.entries(body.syllabus_progress || {})
+      .filter(([_, done]) => !done)
+      .map(([key, _]) => key);
+
     const payload: Record<string, any> = {
       id: rowId,
       syllabus_progress: body.syllabus_progress || {},
+      completed_topics: completedTopics,
+      incomplete_topics: incompleteTopics,
+      topic_youtube_urls: body.topic_youtube_urls || {},
       video_watch: body.video_watch || {},
       daily_schedule: body.daily_schedule || [],
       updated_at: new Date().toISOString(),
@@ -624,5 +765,93 @@ export class StudyService {
         error: err?.message || 'Failed to read DB stats',
       };
     }
+  }
+
+  async agentChat(message: string, context?: any, userEmail?: string) {
+    try {
+      const rowId = userEmail ? userEmail.trim().toLowerCase() : 'default';
+      console.log(`[Agent Chat] User email: ${userEmail}, Row ID: ${rowId}`);
+
+      const { data: state, error } = await supabase
+        .from('rrb_ntpc_state')
+        .select('*')
+        .eq('id', rowId)
+        .single();
+
+      if (error) {
+        console.log(`[Agent Chat] DB Error:`, error);
+      }
+
+      const completedTopics = state?.completed_topics || [];
+      const incompleteTopics = state?.incomplete_topics || [];
+      const schedule = state?.daily_schedule || [];
+      const extraState = state?.extra_state || {};
+
+      console.log(`[Agent Chat] Completed:`, completedTopics.length, `Incomplete:`, incompleteTopics.length, `Schedule:`, schedule.length);
+
+      const completedCount = completedTopics.length;
+      const totalTopics = 59;
+      const progressPercent = Math.round((completedCount / totalTopics) * 100);
+
+      const todaySchedule = schedule.filter((s: any) => {
+        const today = new Date().toISOString().split('T')[0];
+        return s.date === today;
+      });
+
+      const response = this.generateAgentResponse(message, {
+        completedTopics,
+        completedCount,
+        totalTopics,
+        progressPercent,
+        weakTopics: incompleteTopics,
+        todaySchedule,
+        extraState,
+        favorites: context?.favorites || [],
+        notes: context?.notes || {},
+        studyTime: context?.studyTime || {},
+      });
+
+      return { ok: true, response };
+    } catch (err: any) {
+      console.log(`[Agent Chat] Error:`, err);
+      return { ok: false, error: err?.message, response: 'Sorry, I encountered an error processing your request.' };
+    }
+  }
+
+  private generateAgentResponse(message: string, context: any) {
+    const msg = message.toLowerCase();
+
+    if (msg.includes('progress') || msg.includes('completed') || msg.includes('done') || msg.includes('finish') || msg.includes('முன்னேற') || msg.includes('முடித்த') || msg.includes('படித்த')) {
+      const completedList = context.completedTopics.slice(0, 10).join(', ');
+      return `உங்கள் முன்னேற்றம்: ${context.progressPercent}% (${context.completedCount}/${context.totalTopics} topics completed)\n\nCompleted topics: ${completedList}...`;
+    }
+
+    if (msg.includes('weak') || msg.includes('pending') || msg.includes('remaining') || msg.includes('not done') || msg.includes('பலவீனம்') || msg.includes('தேவை') || msg.includes('மீதம்') || msg.includes('படிக்க') || msg.includes('padikanum') || msg.includes('study')) {
+      const weakList = context.weakTopics.slice(0, 8).join(', ');
+      return `படிக்க வேண்டிய பாடங்கள் (${context.weakTopics.length} remaining):\n${weakList}...\n\nஇவற்றை முன்னுரிமையாக படிக்கவும்`;
+    }
+
+    if (msg.includes('schedule') || msg.includes('plan') || msg.includes('today') || msg.includes('திட்டம்') || msg.includes('இன்று')) {
+      if (context.todaySchedule.length === 0) {
+        return `இன்றைய திட்டம் எதுவும் இல்லை. Schedule tab-ல் புதிய திட்டத்தை உருவாக்கவும்`;
+      }
+      const sched = context.todaySchedule.map((s: any) => `${s.time} - ${s.topic}`).join('\n');
+      return `இன்றைய திட்டம்:\n${sched}`;
+    }
+
+    if (msg.includes('important') || msg.includes('priority') || msg.includes('must') || msg.includes('முக்கியம்') || msg.includes('அவசியம்')) {
+      return `முக்கியமான பாடங்கள் (strict order):\n1. Number System\n2. Divisibility Rules\n3. LCM & HCF\n4. Ratio & Proportion\n5. Percentage\n6. Average\n7. Profit & Loss\n8. Time & Work\n9. Time, Speed & Distance\n10. SI & CI\n\nReasoning முக்கியமானவை:\n1. Number Series\n2. Analogy\n3. Coding-Decoding\n4. Blood Relation\n5. Direction\n6. Syllogism\n7. Venn Diagram\n8. Classification\n9. Puzzle\n10. Calendar & Clock`;
+    }
+
+    if (msg.includes('next') || msg.includes('what else') || msg.includes('remaining') || msg.includes('அடுத்து') || msg.includes('என்ன') || msg.includes('vera')) {
+      const nextTopic = context.weakTopics[0] || 'Number System';
+      return `அடுத்து படிக்க வேண்டியது: ${nextTopic}\n\nமொத்தம் ${context.weakTopics.length} topics படிக்க வேண்டும்`;
+    }
+
+    if (msg.includes('hi') || msg.includes('hello') || msg.includes('hey') || msg.includes('வணக்கம்')) {
+      return `வணக்கம்! 🤖\n\nநான் உங்கள் RRB NTPC study assistant. உங்கள் முன்னேற்றம், படிக்க வேண்டிய பாடங்கள், திட்டம் பற்றி எதையும் கேட்கலாம்.\n\nகேட்கலாம்:\n- "what are completed" / "completed topics"\n- "what to study" / "padikanum"\n- "today's schedule"\n- "important topics"\n- "next topic"`;
+    }
+
+    return `நான் உங்கள் study assistant. இவற்றை கேட்கலாம்:\n\n- "what are completed" / "completed topics"\n- "what to study" / "padikanum"\n- "today's schedule"\n- "important topics"\n- "next topic"`;
   }
 }

@@ -13,8 +13,33 @@ export class StudyController {
   }
 
   @Post()
-  saveState(@Body() body: { syllabus_progress: any; video_watch: any; daily_schedule: any[]; extra_state?: any }, @Headers('x-user-email') userEmail?: string) {
+  saveState(@Body() body: { syllabus_progress: any; video_watch: any; daily_schedule: any[]; extra_state?: any; topic_youtube_urls?: any }, @Headers('x-user-email') userEmail?: string) {
     return this.studyService.saveState(body, userEmail);
+  }
+
+  @Get('video-urls')
+  getGlobalVideoUrls() {
+    return this.studyService.getGlobalVideoUrls();
+  }
+
+  @Post('video-urls')
+  saveGlobalVideoUrl(@Body() body: { topicKey: string; url: string }, @Headers('x-user-email') userEmail?: string) {
+    return this.studyService.saveGlobalVideoUrl(body.topicKey, body.url, userEmail);
+  }
+
+  @Get('announcement')
+  getGlobalAnnouncement() {
+    return this.studyService.getGlobalAnnouncement();
+  }
+
+  @Post('announcement')
+  saveGlobalAnnouncement(@Body() body: { announcement: any }, @Headers('x-user-email') userEmail?: string) {
+    return this.studyService.saveGlobalAnnouncement(body.announcement, userEmail);
+  }
+
+  @Get('announcement-history')
+  getAnnouncementHistory() {
+    return this.studyService.getAnnouncementHistory();
   }
 
   @Post('login')
@@ -99,5 +124,10 @@ export class StudyController {
   @Get('db-stats')
   getDbStats() {
     return this.studyService.getDbStats();
+  }
+
+  @Post('agent-chat')
+  agentChat(@Body() body: { message: string; context?: any }, @Headers('x-user-email') userEmail?: string) {
+    return this.studyService.agentChat(body.message, body.context, userEmail);
   }
 }

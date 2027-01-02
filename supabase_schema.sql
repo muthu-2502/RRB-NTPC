@@ -5,6 +5,9 @@ create table if not exists public.rrb_ntpc_state (
   id text primary key,
   user_id text not null default 'default',
   syllabus_progress jsonb not null default '{}'::jsonb,
+  completed_topics text[] not null default '{}',
+  incomplete_topics text[] not null default '{}',
+  topic_youtube_urls jsonb not null default '{}'::jsonb,
   video_watch jsonb not null default '{}'::jsonb,
   daily_schedule jsonb not null default '[]'::jsonb,
   updated_at timestamptz not null default now()

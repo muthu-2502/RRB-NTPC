@@ -2,7 +2,7 @@
 const nextConfig = {
   async rewrites() {
     return [
-      { source: '/api/:path*', destination: 'http://localhost:3001/api/:path*' },
+      { source: '/api/:path*', destination: `${process.env.BACKEND_URL || 'http://localhost:3001'}/api/:path*` },
       { source: '/dashboard', destination: '/' },
       { source: '/syllabus', destination: '/?tab=syllabus' },
       { source: '/schedule', destination: '/?tab=schedule' },
@@ -22,7 +22,7 @@ const nextConfig = {
         headers: [
           {
             key: 'Content-Security-Policy',
-            value: "frame-src 'self' https://learnwithanil.in https://www.youtube.com *.youtube.com;",
+            value: "frame-src 'self' blob: data: https://learnwithanil.in https://www.youtube.com *.youtube.com;",
           },
         ],
       },

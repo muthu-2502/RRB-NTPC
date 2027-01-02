@@ -10,28 +10,30 @@ import QuizImportCard from '../components/QuizImportCard';
 import DbStatsCard from '../components/DbStatsCard';
 import MockTestPanel from '../components/MockTestPanel';
 import ExamPatternAnnouncementModal from '../components/ExamPatternAnnouncementModal';
+import StudyAgentChat from '../components/StudyAgentChat';
+import AdminVideoUrlsTab from '../components/AdminVideoUrlsTab';
 
 const SECTIONS = [
   {
     id: 'maths',
     title: '2. Maths – Topic Checklist',
     items: [
-      { name: 'Number System', searchQuery: 'RRB NTPC Number System Learn with Vignesh' },
-      { name: 'Divisibility rules', searchQuery: 'RRB NTPC Divisibility rules Learn with Vignesh' },
+      { name: 'Number System', searchQuery: 'RRB NTPC Number System Learn with Vignesh', isImportant: true, studyOrder: 1 },
+      { name: 'Divisibility rules', searchQuery: 'RRB NTPC Divisibility rules Learn with Vignesh', isImportant: true, studyOrder: 2 },
       { name: 'Factors and multiples', searchQuery: 'RRB NTPC Factors multiples Learn with Vignesh' },
       { name: 'Remainder', searchQuery: 'RRB NTPC Remainder theorem Learn with Vignesh' },
-      { name: 'LCM and HCF', searchQuery: 'RRB NTPC LCM HCF Learn with Vignesh' },
+      { name: 'LCM and HCF', searchQuery: 'RRB NTPC LCM HCF Learn with Vignesh', isImportant: true, studyOrder: 3 },
       { name: 'Simplification / BODMAS', searchQuery: 'RRB NTPC Simplification BODMAS Learn with Vignesh' },
       { name: 'Fractions and decimals', searchQuery: 'RRB NTPC Fractions decimals Learn with Vignesh' },
       { name: 'Squares, cubes and roots', searchQuery: 'RRB NTPC Squares cubes roots Learn with Vignesh' },
-      { name: 'Percentage', searchQuery: 'RRB NTPC Percentage Learn with Vignesh' },
-      { name: 'Ratio and Proportion', searchQuery: 'RRB NTPC Ratio Proportion Learn with Vignesh' },
-      { name: 'Average', searchQuery: 'RRB NTPC Average Learn with Vignesh' },
-      { name: 'Profit, Loss and Discount', searchQuery: 'RRB NTPC Profit Loss Discount Learn with Vignesh' },
-      { name: 'Simple Interest and Compound Interest', searchQuery: 'RRB NTPC Simple Compound Interest Learn with Vignesh' },
-      { name: 'Time and Work', searchQuery: 'RRB NTPC Time Work Learn with Vignesh' },
+      { name: 'Percentage', searchQuery: 'RRB NTPC Percentage Learn with Vignesh', isImportant: true, studyOrder: 5 },
+      { name: 'Ratio and Proportion', searchQuery: 'RRB NTPC Ratio Proportion Learn with Vignesh', isImportant: true, studyOrder: 4 },
+      { name: 'Average', searchQuery: 'RRB NTPC Average Learn with Vignesh', isImportant: true, studyOrder: 6 },
+      { name: 'Profit, Loss and Discount', searchQuery: 'RRB NTPC Profit Loss Discount Learn with Vignesh', isImportant: true, studyOrder: 7 },
+      { name: 'Simple Interest and Compound Interest', searchQuery: 'RRB NTPC Simple Compound Interest Learn with Vignesh', isImportant: true, studyOrder: 10 },
+      { name: 'Time and Work', searchQuery: 'RRB NTPC Time Work Learn with Vignesh', isImportant: true, studyOrder: 8 },
       { name: 'Pipes and Cisterns', searchQuery: 'RRB NTPC Pipes Cisterns Learn with Vignesh' },
-      { name: 'Speed, Time and Distance', searchQuery: 'RRB NTPC Speed Time Distance Feel Free to Learn' },
+      { name: 'Speed, Time and Distance', searchQuery: 'RRB NTPC Speed Time Distance Feel Free to Learn', isImportant: true, studyOrder: 9 },
       { name: 'Trains; Boats and Streams', searchQuery: 'RRB NTPC Trains Boats Streams Feel Free to Learn' },
       { name: 'Partnership', searchQuery: 'RRB NTPC Partnership Learn with Vignesh' },
       { name: 'Mixture and Alligation', searchQuery: 'RRB NTPC Mixture Alligation Learn with Vignesh' },
@@ -48,20 +50,20 @@ const SECTIONS = [
     id: 'reasoning',
     title: '3. Reasoning – Topic Checklist',
     items: [
-      { name: 'Analogy and Classification', searchQuery: 'RRB NTPC Analogy Classification Learn with Vignesh' },
-      { name: 'Number / Alphabet / Mixed Series', searchQuery: 'RRB NTPC Series Learn with Vignesh' },
-      { name: 'Coding and Decoding', searchQuery: 'RRB NTPC Coding Decoding Learn with Vignesh' },
+      { name: 'Analogy and Classification', searchQuery: 'RRB NTPC Analogy Classification Learn with Vignesh', isImportant: true, studyOrder: 2 },
+      { name: 'Number / Alphabet / Mixed Series', searchQuery: 'RRB NTPC Series Learn with Vignesh', isImportant: true, studyOrder: 1 },
+      { name: 'Coding and Decoding', searchQuery: 'RRB NTPC Coding Decoding Learn with Vignesh', isImportant: true, studyOrder: 3 },
       { name: 'Mathematical Operations', searchQuery: 'RRB NTPC Mathematical Operations Learn with Vignesh' },
-      { name: 'Blood Relations', searchQuery: 'RRB NTPC Blood Relations Learn with Vignesh' },
-      { name: 'Direction Sense', searchQuery: 'RRB NTPC Direction Sense Learn with Vignesh' },
+      { name: 'Blood Relations', searchQuery: 'RRB NTPC Blood Relations Learn with Vignesh', isImportant: true, studyOrder: 4 },
+      { name: 'Direction Sense', searchQuery: 'RRB NTPC Direction Sense Learn with Vignesh', isImportant: true, studyOrder: 5 },
       { name: 'Order and Ranking', searchQuery: 'RRB NTPC Order Ranking Learn with Vignesh' },
-      { name: 'Syllogism', searchQuery: 'RRB NTPC Syllogism Learn with Vignesh' },
-      { name: 'Venn Diagrams', searchQuery: 'RRB NTPC Venn Diagrams Learn with Vignesh' },
+      { name: 'Syllogism', searchQuery: 'RRB NTPC Syllogism Learn with Vignesh', isImportant: true, studyOrder: 6 },
+      { name: 'Venn Diagrams', searchQuery: 'RRB NTPC Venn Diagrams Learn with Vignesh', isImportant: true, studyOrder: 7 },
       { name: 'Statement and Conclusion', searchQuery: 'RRB NTPC Statement Conclusion Learn with Vignesh' },
       { name: 'Assumption and Argument', searchQuery: 'RRB NTPC Assumption Argument Learn with Vignesh' },
       { name: 'Seating Arrangement', searchQuery: 'RRB NTPC Seating Arrangement Learn with Vignesh' },
-      { name: 'Puzzles', searchQuery: 'RRB NTPC Puzzles Learn with Vignesh' },
-      { name: 'Calendar and Clock', searchQuery: 'RRB NTPC Calendar Clock Learn with Vignesh' },
+      { name: 'Puzzles', searchQuery: 'RRB NTPC Puzzles Learn with Vignesh', isImportant: true, studyOrder: 9 },
+      { name: 'Calendar and Clock', searchQuery: 'RRB NTPC Calendar Clock Learn with Vignesh', isImportant: true, studyOrder: 10 },
       { name: 'Mirror and Water Images', searchQuery: 'RRB NTPC Mirror Water Images Learn with Vignesh' },
       { name: 'Paper Folding and Embedded Figures', searchQuery: 'RRB NTPC Paper Folding Learn with Vignesh' },
       { name: 'Cubes and Dice', searchQuery: 'RRB NTPC Cubes Dice Learn with Vignesh' },
@@ -71,16 +73,16 @@ const SECTIONS = [
     id: 'ga',
     title: '4. General Awareness – Topic Checklist',
     items: [
-      { name: 'History – Ancient, Medieval, Modern India and National Movement', searchQuery: 'RRB NTPC History Learn with Vignesh' },
-      { name: 'Geography – India, world basics, rivers, climate, agriculture, minerals', searchQuery: 'RRB NTPC Geography Learn with Vignesh' },
-      { name: 'Polity – Constitution, Rights, Duties, DPSP, Parliament, President, Courts, constitutional bodies', searchQuery: 'RRB NTPC Polity Learn with Vignesh' },
-      { name: 'Economy – GDP, inflation, budget, taxation, banking, schemes', searchQuery: 'RRB NTPC Economy Learn with Vignesh' },
-      { name: 'Physics – motion, force, work, energy, electricity, light', searchQuery: 'RRB NTPC Physics Learn with Vignesh' },
-      { name: 'Chemistry – atoms, elements, acids/bases, metals, everyday chemistry', searchQuery: 'RRB NTPC Chemistry Learn with Vignesh' },
-      { name: 'Biology – cells, human body, nutrition, diseases, plants', searchQuery: 'RRB NTPC Biology Learn with Vignesh' },
-      { name: 'Static GK – days, awards, books, sports, organisations, Railways', searchQuery: 'RRB NTPC Static GK Learn with Vignesh' },
-      { name: 'Current Affairs – regular revision', searchQuery: 'RRB NTPC Current Affairs Learn with Vignesh' },
-      { name: 'Computer – fundamentals, hardware/software, internet, email, MS Office, cyber safety', searchQuery: 'RRB NTPC Computer Learn with Vignesh' },
+      { name: 'History – Ancient, Medieval, Modern India and National Movement', searchQuery: 'RRB NTPC History Learn with Vignesh', isImportant: true },
+      { name: 'Geography – India, world basics, rivers, climate, agriculture, minerals', searchQuery: 'RRB NTPC Geography Learn with Vignesh', isImportant: true },
+      { name: 'Polity – Constitution, Rights, Duties, DPSP, Parliament, President, Courts, constitutional bodies', searchQuery: 'RRB NTPC Polity Learn with Vignesh', isImportant: true },
+      { name: 'Economy – GDP, inflation, budget, taxation, banking, schemes', searchQuery: 'RRB NTPC Economy Learn with Vignesh', isImportant: true },
+      { name: 'Physics – motion, force, work, energy, electricity, light', searchQuery: 'RRB NTPC Physics Learn with Vignesh', isImportant: true },
+      { name: 'Chemistry – atoms, elements, acids/bases, metals, everyday chemistry', searchQuery: 'RRB NTPC Chemistry Learn with Vignesh', isImportant: true },
+      { name: 'Biology – cells, human body, nutrition, diseases, plants', searchQuery: 'RRB NTPC Biology Learn with Vignesh', isImportant: true },
+      { name: 'Static GK – days, awards, books, sports, organisations, Railways', searchQuery: 'RRB NTPC Static GK Learn with Vignesh', isImportant: true },
+      { name: 'Current Affairs – regular revision', searchQuery: 'RRB NTPC Current Affairs Learn with Vignesh', isImportant: true },
+      { name: 'Computer – fundamentals, hardware/software, internet, email, MS Office, cyber safety', searchQuery: 'RRB NTPC Computer Learn with Vignesh', isImportant: true },
     ],
   },
 ];
@@ -96,9 +98,11 @@ export default function DashboardPage() {
   const [userRole, setUserRole] = useState('ADMIN');
   const [progress, setProgress] = useState<Record<string, boolean>>({});
   const [videoWatch, setVideoWatch] = useState<Record<string, string>>({});
+  const [topicYoutubeUrls, setTopicYoutubeUrls] = useState<Record<string, string>>({});
   const [schedule, setSchedule] = useState<any[]>([]);
-  const [player, setPlayer] = useState<{ url: string; title: string; min: boolean } | null>(null);
+  const [player, setPlayer] = useState<{ url: string; title: string; min: boolean; topicKey?: string; editingUrl?: boolean } | null>(null);
   const [showPwdModal, setShowPwdModal] = useState(false);
+  const [showAnnouncement, setShowAnnouncement] = useState(false);
   const [oldPwd, setOldPwd] = useState('');
   const [newPwd, setNewPwd] = useState('');
   const [pwdMsg, setPwdMsg] = useState('');
@@ -166,15 +170,17 @@ export default function DashboardPage() {
   ]);
 
   // Auto sign-out after 30 minutes of inactivity (no cursor/keyboard/scroll/touch)
+  // DISABLED: Commented out to prevent auto sign-out on refresh
+  /*
   useEffect(() => {
     if (!unlocked) return;
     const IDLE_MS = 30 * 60 * 1000;
     let timer: ReturnType<typeof setTimeout>;
 
     const signOutIdle = () => {
-      sessionStorage.removeItem('rrb_ntpc_unlocked');
-      sessionStorage.removeItem('rrb_ntpc_email');
-      sessionStorage.removeItem('rrb_ntpc_role');
+      localStorage.removeItem('rrb_ntpc_unlocked');
+      localStorage.removeItem('rrb_ntpc_email');
+      localStorage.removeItem('rrb_ntpc_role');
       setUnlocked(false);
     };
 
@@ -192,16 +198,26 @@ export default function DashboardPage() {
       events.forEach((ev) => window.removeEventListener(ev, resetTimer));
     };
   }, [unlocked]);
+  */
 
   useEffect(() => {
-    if (sessionStorage.getItem('rrb_ntpc_unlocked') === '1') setUnlocked(true);
-    const savedDarkMode = sessionStorage.getItem('darkMode') === 'true';
+    const isUnlocked = localStorage.getItem('rrb_ntpc_unlocked') === '1';
+    const hasEmail = localStorage.getItem('rrb_ntpc_email');
+    if (isUnlocked && hasEmail) {
+      setUnlocked(true);
+    }
+    const savedDarkMode = localStorage.getItem('darkMode') === 'true';
     setDarkMode(savedDarkMode);
     document.body.setAttribute('data-theme', savedDarkMode ? 'dark' : 'light');
     document.documentElement.classList.toggle('dark', savedDarkMode);
-    
-    const savedRole = sessionStorage.getItem('rrb_ntpc_role') || 'ADMIN';
+
+    const savedRole = localStorage.getItem('rrb_ntpc_role') || 'ADMIN';
     setUserRole(savedRole);
+
+    const announcementSeen = localStorage.getItem('rrb_ntpc_announcement_seen');
+    if (announcementSeen === 'true') {
+      setShowAnnouncement(false);
+    }
 
     try {
       const pathTab = window.location.pathname.replace(/^\/+/, '').split('/')[0];
@@ -216,7 +232,7 @@ export default function DashboardPage() {
       }
     } catch {}
     
-    const userEmailKey = (sessionStorage.getItem('rrb_ntpc_email') || 'default').trim().toLowerCase();
+    const userEmailKey = (localStorage.getItem('rrb_ntpc_email') || 'default').trim().toLowerCase();
     const savedProfile = localStorage.getItem(`rrb_ntpc_profile_${userEmailKey}`);
     if (savedProfile) {
       try {
@@ -245,7 +261,7 @@ export default function DashboardPage() {
       } catch (e) {}
     }
     
-    const userEmail = sessionStorage.getItem('rrb_ntpc_email');
+    const userEmail = localStorage.getItem('rrb_ntpc_email');
     fetch('/api/study', {
       headers: { 'x-user-email': userEmail || '' }
     })
@@ -253,6 +269,7 @@ export default function DashboardPage() {
       .then((data) => {
         if (data?.syllabus_progress) setProgress(data.syllabus_progress);
         if (data?.video_watch) setVideoWatch(data.video_watch);
+        if (data?.topic_youtube_urls) setTopicYoutubeUrls(data.topic_youtube_urls);
         if (Array.isArray(data?.daily_schedule)) setSchedule(data.daily_schedule);
       })
       .catch(() => {});
@@ -264,15 +281,15 @@ export default function DashboardPage() {
     }
   }, [tab, settingsSubTab]);
 
-  const sync = (nextProg = progress, nextVid = videoWatch, nextSched = schedule) => {
-    const userEmail = sessionStorage.getItem('rrb_ntpc_email');
+  const sync = (nextProg = progress, nextVid = videoWatch, nextSched = schedule, nextUrls = topicYoutubeUrls) => {
+    const userEmail = localStorage.getItem('rrb_ntpc_email');
     fetch('/api/study', {
       method: 'POST',
-      headers: { 
+      headers: {
         'Content-Type': 'application/json',
         'x-user-email': userEmail || ''
       },
-      body: JSON.stringify({ syllabus_progress: nextProg, video_watch: nextVid, daily_schedule: nextSched }),
+      body: JSON.stringify({ syllabus_progress: nextProg, video_watch: nextVid, daily_schedule: nextSched, topic_youtube_urls: nextUrls }),
     }).catch(() => {});
   };
 
@@ -290,9 +307,9 @@ export default function DashboardPage() {
         setErr(data.error || 'Login failed');
         return;
       }
-      sessionStorage.setItem('rrb_ntpc_unlocked', '1');
-      sessionStorage.setItem('rrb_ntpc_email', data.email);
-      sessionStorage.setItem('rrb_ntpc_role', data.role || 'ADMIN');
+      localStorage.setItem('rrb_ntpc_unlocked', '1');
+      localStorage.setItem('rrb_ntpc_email', data.email);
+      localStorage.setItem('rrb_ntpc_role', data.role || 'ADMIN');
       setUserRole(data.role || 'ADMIN');
       setUnlocked(true);
       
@@ -317,7 +334,7 @@ export default function DashboardPage() {
     const res = await fetch('/api/study/change-password', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: sessionStorage.getItem('rrb_ntpc_email') || '', oldPassword: oldPwd, newPassword: newPwd }),
+      body: JSON.stringify({ email: localStorage.getItem('rrb_ntpc_email') || '', oldPassword: oldPwd, newPassword: newPwd }),
     });
     const data = await res.json();
     setPwdMsg(data.ok ? 'Password updated in DB!' : (data.error || 'Failed to update password'));
@@ -461,14 +478,14 @@ export default function DashboardPage() {
 
   return (
     <>
-      <ExamPatternAnnouncementModal />
+      <ExamPatternAnnouncementModal open={showAnnouncement} onClose={() => { setShowAnnouncement(false); localStorage.setItem('rrb_ntpc_announcement_seen', 'true'); }} />
       <header className="topbar">
         <div>
           <strong>RRB NTPC – Study Plan &amp; Tracker</strong>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <div style={{ fontSize: '0.8rem', color: '#64748b', marginRight: 8 }}>
-            {sessionStorage.getItem('rrb_ntpc_email')}
+            {localStorage.getItem('rrb_ntpc_email')}
           </div>
           <button
             className="btn sec"
@@ -484,7 +501,7 @@ export default function DashboardPage() {
           <button className="btn sec" onClick={() => {
             const newMode = !darkMode;
             setDarkMode(newMode);
-            sessionStorage.setItem('darkMode', String(newMode));
+            localStorage.setItem('darkMode', String(newMode));
             document.body.setAttribute('data-theme', newMode ? 'dark' : 'light');
             document.documentElement.classList.toggle('dark', newMode);
           }}>
@@ -521,7 +538,7 @@ export default function DashboardPage() {
             XLSX.writeFile(wb, 'rrb_ntpc_progress.xlsx');
           }}>📊 Excel</button>
           <button className="btn sec" onClick={() => setShowPwdModal(true)}>Change Password</button>
-          <button className="btn sec" onClick={() => { sessionStorage.removeItem('rrb_ntpc_unlocked'); sessionStorage.removeItem('rrb_ntpc_email'); sessionStorage.removeItem('rrb_ntpc_role'); setUnlocked(false); }}>Sign Out</button>
+          <button className="btn sec" onClick={() => { localStorage.removeItem('rrb_ntpc_unlocked'); localStorage.removeItem('rrb_ntpc_email'); localStorage.removeItem('rrb_ntpc_role'); setUnlocked(false); }}>Sign Out</button>
         </div>
       </header>
 
@@ -684,9 +701,37 @@ export default function DashboardPage() {
                   const checked = !!progress[key];
                   const item = typeof itemObj === 'string' ? itemObj : itemObj.name;
                   const searchQuery = typeof itemObj === 'string' ? null : itemObj.searchQuery;
+                  const isImportant = typeof itemObj === 'string' ? false : (itemObj.isImportant || false);
+                  const studyOrder = typeof itemObj === 'string' ? null : (itemObj.studyOrder || null);
                   return (
-                    <div key={key} className="item">
-                      <label style={{ display: 'flex', gap: 8, cursor: canEdit ? 'pointer' : 'default', flex: 1 }}>
+                    <div key={key} className="item" style={{
+                      background: isImportant ? 'linear-gradient(135deg, #fef3c7 0%, #fef9c3 100%)' : 'var(--bg)',
+                      border: isImportant ? '2px solid #f59e0b' : '1px solid var(--border)',
+                      borderRadius: 8,
+                      padding: '10px 12px',
+                      position: 'relative'
+                    }}>
+                      {isImportant && studyOrder && (
+                        <div style={{
+                          position: 'absolute',
+                          top: -8,
+                          right: -8,
+                          background: '#dc2626',
+                          color: 'white',
+                          width: 24,
+                          height: 24,
+                          borderRadius: '50%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
+                        }}>
+                          {studyOrder}
+                        </div>
+                      )}
+                      <label style={{ display: 'flex', gap: 8, cursor: canEdit ? 'pointer' : 'default', flex: 1, alignItems: 'flex-start' }}>
                         <input
                           type="checkbox"
                           checked={checked}
@@ -694,41 +739,66 @@ export default function DashboardPage() {
                           onChange={(e) => {
                             const next = { ...progress, [key]: e.target.checked };
                             setProgress(next);
-                            sync(next, videoWatch, schedule);
+                            sync(next, videoWatch, schedule, topicYoutubeUrls);
                           }}
+                          style={{ marginTop: 2 }}
                         />
-                        <span style={{ textDecoration: checked ? 'line-through' : 'none', color: checked ? '#94a3b8' : 'inherit' }}>{item}</span>
+                        <span style={{
+                          textDecoration: checked ? 'line-through' : 'none',
+                          color: checked ? '#94a3b8' : (isImportant ? '#b45309' : 'inherit'),
+                          fontWeight: isImportant ? 600 : 400,
+                          fontSize: isImportant ? '0.95rem' : '0.9rem'
+                        }}>
+                          {isImportant && '🔥 '}{item}
+                        </span>
                       </label>
-                      <button
-                        className="yt-pill"
-                        onClick={() => {
-                          if (searchQuery) {
-                            window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(searchQuery)}`, '_blank', 'noopener,noreferrer');
-                          }
-                        }}
-                      >
-                        🔍
-                      </button>
-                      <button
-                        className="yt-pill"
-                        onClick={() => {
-                          const newFavs = new Set(favorites);
-                          if (newFavs.has(key)) {
-                            newFavs.delete(key);
-                          } else {
-                            newFavs.add(key);
-                          }
-                          setFavorites(newFavs);
-                          localStorage.setItem('rrb_ntpc_favorites', JSON.stringify(Array.from(newFavs)));
-                        }}
-                      >
-                        {favorites.has(key) ? '⭐' : '☆'}
-                      </button>
-                      <button className="yt-pill" onClick={() => {
-                        const itemTitle = typeof itemObj === 'string' ? itemObj : itemObj.name;
-                        setSelectedTopic({ key, title: itemTitle });
-                        setShowNotes(true);
-                      }}>📝</button>
+                      <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
+                        <button
+                          className="yt-pill"
+                          title="Play YouTube video preview"
+                          onClick={() => {
+                            if (topicYoutubeUrls[key]) {
+                              setPlayer({ url: topicYoutubeUrls[key], title: item, min: false, topicKey: key });
+                            } else if (searchQuery) {
+                              const embedUrl = `https://www.youtube.com/embed?listType=search&list=${encodeURIComponent(searchQuery)}`;
+                              setPlayer({ url: embedUrl, title: item, min: false, topicKey: key });
+                            }
+                          }}
+                        >
+                          ▶
+                        </button>
+                        <button
+                          className="yt-pill"
+                          title="Open YouTube search in new tab"
+                          onClick={() => {
+                            if (searchQuery) {
+                              window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(searchQuery)}`, '_blank', 'noopener,noreferrer');
+                            }
+                          }}
+                        >
+                          🔍
+                        </button>
+                        <button
+                          className="yt-pill"
+                          onClick={() => {
+                            const newFavs = new Set(favorites);
+                            if (newFavs.has(key)) {
+                              newFavs.delete(key);
+                            } else {
+                              newFavs.add(key);
+                            }
+                            setFavorites(newFavs);
+                            localStorage.setItem('rrb_ntpc_favorites', JSON.stringify(Array.from(newFavs)));
+                          }}
+                        >
+                          {favorites.has(key) ? '⭐' : '☆'}
+                        </button>
+                        <button className="yt-pill" onClick={() => {
+                          const itemTitle = typeof itemObj === 'string' ? itemObj : itemObj.name;
+                          setSelectedTopic({ key, title: itemTitle });
+                          setShowNotes(true);
+                        }}>📝</button>
+                      </div>
                     </div>
                   );
                 })}
@@ -777,8 +847,8 @@ export default function DashboardPage() {
                           setNewSchedule({ title: '', date: '', time: '', topic: '' });
                           await fetch('/api/study', {
                             method: 'POST',
-                            headers: { 'Content-Type': 'application/json', 'x-user-email': sessionStorage.getItem('rrb_ntpc_email') || '' },
-                            body: JSON.stringify({ syllabus_progress: progress, video_watch: videoWatch, daily_schedule: next }),
+                            headers: { 'Content-Type': 'application/json', 'x-user-email': localStorage.getItem('rrb_ntpc_email') || '' },
+                            body: JSON.stringify({ syllabus_progress: progress, video_watch: videoWatch, daily_schedule: next, topic_youtube_urls: topicYoutubeUrls }),
                           });
                         }}
                       >
@@ -805,8 +875,8 @@ export default function DashboardPage() {
                           setSchedule(next);
                           await fetch('/api/study', {
                             method: 'POST',
-                            headers: { 'Content-Type': 'application/json', 'x-user-email': sessionStorage.getItem('rrb_ntpc_email') || '' },
-                            body: JSON.stringify({ syllabus_progress: progress, video_watch: videoWatch, daily_schedule: next }),
+                            headers: { 'Content-Type': 'application/json', 'x-user-email': localStorage.getItem('rrb_ntpc_email') || '' },
+                            body: JSON.stringify({ syllabus_progress: progress, video_watch: videoWatch, daily_schedule: next, topic_youtube_urls: topicYoutubeUrls }),
                           });
                         }}
                       >
@@ -981,10 +1051,19 @@ export default function DashboardPage() {
           {tab === 'settings' && (
             <div className="card">
               <h3 style={{ marginTop: 0, marginBottom: '20px', color: 'var(--text)' }}>⚙️ Settings</h3>
-              <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+              <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
                 <button className={`btn ${settingsSubTab === 'general' ? '' : 'sec'}`} onClick={() => setSettingsSubTab('general')}>⚙️ General</button>
+                {userRole === 'ADMIN' && <button className={`btn ${settingsSubTab === 'video-urls' ? '' : 'sec'}`} onClick={() => setSettingsSubTab('video-urls')}>🎬 Video URLs</button>}
                 {canDelete && <button className={`btn ${settingsSubTab === 'users' ? '' : 'sec'}`} onClick={() => setSettingsSubTab('users')}>👥 Users</button>}
               </div>
+              {settingsSubTab === 'video-urls' && userRole === 'ADMIN' && (
+                <AdminVideoUrlsTab
+                  sections={SECTIONS}
+                  topicYoutubeUrls={topicYoutubeUrls}
+                  userEmail={localStorage.getItem('rrb_ntpc_email') || ''}
+                  onUrlsUpdated={(urls) => setTopicYoutubeUrls(urls)}
+                />
+              )}
               {settingsSubTab === 'general' && (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
                   <div className="item" style={{ padding: 18, flexDirection: 'column', alignItems: 'flex-start', gap: 10 }}>
@@ -995,7 +1074,7 @@ export default function DashboardPage() {
                       onClick={() => {
                         const newMode = !darkMode;
                         setDarkMode(newMode);
-                        sessionStorage.setItem('darkMode', String(newMode));
+                        localStorage.setItem('darkMode', String(newMode));
                         document.body.setAttribute('data-theme', newMode ? 'dark' : 'light');
             document.documentElement.classList.toggle('dark', newMode);
                       }}
@@ -1054,7 +1133,7 @@ export default function DashboardPage() {
                   <div className="item" style={{ padding: 18, flexDirection: 'column', alignItems: 'flex-start', gap: 10 }}>
                     <div style={{ fontWeight: 700, color: 'var(--text)' }}>🔐 Account &amp; Security</div>
                     <div style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>
-                      Signed in as {sessionStorage.getItem('rrb_ntpc_email') || 'User'}
+                      Signed in as {localStorage.getItem('rrb_ntpc_email') || 'User'}
                     </div>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                       <button className="btn" onClick={() => setShowPwdModal(true)}>Change Password</button>
@@ -1062,9 +1141,9 @@ export default function DashboardPage() {
                         className="btn sec"
                         style={{ color: '#e11d48', borderColor: '#e11d48' }}
                         onClick={() => {
-                          sessionStorage.removeItem('rrb_ntpc_unlocked');
-                          sessionStorage.removeItem('rrb_ntpc_email');
-                          sessionStorage.removeItem('rrb_ntpc_role');
+                          localStorage.removeItem('rrb_ntpc_unlocked');
+                          localStorage.removeItem('rrb_ntpc_email');
+                          localStorage.removeItem('rrb_ntpc_role');
                           setUnlocked(false);
                         }}
                       >
@@ -1221,7 +1300,7 @@ export default function DashboardPage() {
                     <button
                       className="btn"
                       onClick={async () => {
-                        const userEmailKey = (sessionStorage.getItem('rrb_ntpc_email') || '').trim().toLowerCase();
+                        const userEmailKey = (localStorage.getItem('rrb_ntpc_email') || '').trim().toLowerCase();
                         if (userEmailKey) {
                           localStorage.setItem(`rrb_ntpc_profile_${userEmailKey}`, JSON.stringify(profile));
                           try {
@@ -1242,7 +1321,7 @@ export default function DashboardPage() {
                       onClick={() => {
                         if (confirm('Clear all profile data?')) {
                           setProfile({ name: '', age: '', qualification: '', picture: '', examRegNo: '', category: 'General', gender: 'Male', dob: '', phone: '', education: '', examCenter: '', preparationLevel: 'Beginner', targetScore: '80', studyStartDate: '', prevAttempts: '0', weakAreas: '', dailyStudyHours: '4', notifications: true });
-                          const userEmailKey = (sessionStorage.getItem('rrb_ntpc_email') || '').trim().toLowerCase();
+                          const userEmailKey = (localStorage.getItem('rrb_ntpc_email') || '').trim().toLowerCase();
                           if (userEmailKey) localStorage.removeItem(`rrb_ntpc_profile_${userEmailKey}`);
                         }
                       }}
@@ -1369,7 +1448,7 @@ export default function DashboardPage() {
                               <button className="btn sec" style={{ padding: '4px 8px', fontSize: '0.75rem' }} onClick={() => { setEditingUser(user); setShowPasswordModal(true); setNewPassword(''); }}>🔑 Pwd</button>
                               <button className="btn sec" style={{ padding: '4px 8px', fontSize: '0.75rem' }} onClick={() => { setEditingUser(user); setShowRoleModal(true); setNewRole(user.role); }}>👤 Role</button>
                               <button className="btn sec" style={{ padding: '4px 8px', fontSize: '0.75rem', color: '#e11d48', borderColor: '#e11d48' }} onClick={async () => {
-                                const currentUserEmail = sessionStorage.getItem('rrb_ntpc_email');
+                                const currentUserEmail = localStorage.getItem('rrb_ntpc_email');
                                 if (user.email === currentUserEmail) { alert('You cannot delete your own account!'); return; }
                                 if (confirm(`Delete user ${user.email}?`)) {
                                   try {
@@ -1389,23 +1468,19 @@ export default function DashboardPage() {
               )}
             </div>
           )}
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
+            <button
+              type="button"
+              className="btn sec"
+              style={{ padding: '6px 14px', fontSize: '0.8rem', borderRadius: 999 }}
+              onClick={() => setShowAnnouncement(true)}
+            >
+              📢 Announcement
+            </button>
+          </div>
         </main>
       </div>
 
-      {player && (
-        <div style={{ position: 'fixed', right: 16, bottom: 16, width: player.min ? 320 : 560, maxWidth: '94vw', background: '#fff', borderRadius: 12, border: '1px solid #e2e8f0', boxShadow: '0 16px 40px rgba(0,0,0,0.25)', overflow: 'hidden', zIndex: 100 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', borderBottom: '1px solid #e2e8f0' }}>
-            <strong style={{ fontSize: '0.85rem' }}>{player.title}</strong>
-            <div style={{ display: 'flex', gap: 6 }}>
-              <button className="btn sec" onClick={() => setPlayer({ ...player, min: !player.min })}>{player.min ? 'Expand' : 'Minimize'}</button>
-              <button className="btn sec" onClick={() => setPlayer(null)}>Close</button>
-            </div>
-          </div>
-          <div style={{ position: 'relative', paddingTop: '56.25%', background: '#000' }}>
-            <iframe src={player.url} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }} allow="autoplay; encrypted-media" allowFullScreen />
-          </div>
-        </div>
-      )}
       {showPwdModal && (
         <div className="lock-overlay" onClick={() => setShowPwdModal(false)}>
           <form className="lock-card" onClick={(e) => e.stopPropagation()} onSubmit={handleChangePassword}>
@@ -1468,6 +1543,160 @@ export default function DashboardPage() {
           </form>
         </div>
       )}
+      {/* Floating YouTube Video Preview Player */}
+      {player && (
+        <div
+          style={{
+            position: 'fixed',
+            right: 20,
+            bottom: 20,
+            zIndex: 980,
+            width: player.min ? 300 : 540,
+            maxWidth: 'calc(100vw - 32px)',
+            background: 'var(--card)',
+            border: '1px solid var(--border-strong)',
+            borderRadius: 14,
+            boxShadow: 'var(--shadow-lg)',
+            overflow: 'hidden',
+          }}
+        >
+          <div
+            style={{
+              padding: '8px 12px',
+              background: 'var(--card-alt)',
+              borderBottom: '1px solid var(--border)',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 8,
+            }}
+          >
+            <div style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              ▶ {player.title}
+            </div>
+            <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+              {!player.url.includes('listType=search') && (
+                <button
+                  type="button"
+                  className="btn sec"
+                  style={{ padding: '3px 8px', fontSize: '0.72rem' }}
+                  onClick={() => setPlayer({ ...player, editingUrl: !player.editingUrl, min: false })}
+                >
+                  {player.editingUrl ? 'Back to Video' : 'Change URL'}
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn sec"
+                style={{ padding: '3px 8px', fontSize: '0.72rem' }}
+                onClick={() => {
+                  const next = { ...videoWatch, [player.title]: 'watched' };
+                  setVideoWatch(next);
+                  sync(progress, next, schedule, topicYoutubeUrls);
+                }}
+              >
+                {videoWatch[player.title] === 'watched' ? '✓ Watched' : 'Mark Watched'}
+              </button>
+              <button
+                type="button"
+                className="btn sec"
+                style={{ padding: '3px 8px', fontSize: '0.72rem' }}
+                onClick={() => setPlayer({ ...player, min: !player.min })}
+              >
+                {player.min ? 'Expand' : 'Min'}
+              </button>
+              <button
+                type="button"
+                className="btn sec"
+                style={{ padding: '3px 8px', fontSize: '0.72rem', color: '#e11d48', borderColor: '#e11d48' }}
+                onClick={() => setPlayer(null)}
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+          {!player.min && (
+            (player.url.includes('listType=search') || player.editingUrl) ? (
+              <div style={{ padding: 20, background: 'var(--card)', color: 'var(--text)', textAlign: 'center' }}>
+                <div style={{ fontSize: '0.88rem', fontWeight: 600, marginBottom: 6 }}>
+                  {player.editingUrl ? `Replace YouTube URL for "${player.title}"` : "YouTube doesn't allow embedded search playlists."}
+                </div>
+                <div style={{ fontSize: '0.78rem', color: 'var(--muted)', marginBottom: 14 }}>
+                  Click below to find a class for <strong>{player.title}</strong>, or paste any YouTube video link to play it right here!
+                </div>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ marginBottom: 14, background: '#e11d48' }}
+                  onClick={() => {
+                    const q = player.url.includes('list=')
+                      ? decodeURIComponent(player.url.split('list=')[1] || player.title)
+                      : player.title;
+                    window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, '_blank', 'noopener,noreferrer');
+                  }}
+                >
+                  ▶ Open &quot;{player.title}&quot; on YouTube
+                </button>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <input
+                    type="text"
+                    placeholder="Paste YouTube video link (youtube.com/watch?v=... or youtu.be/...)"
+                    onKeyDown={(e) => {
+                      if (e.key !== 'Enter') return;
+                      const val = (e.target as HTMLInputElement).value.trim();
+                      const m = val.match(/(?:v=|youtu\.be\/|embed\/)([a-zA-Z0-9_-]{11})/);
+                      if (m && player?.topicKey) {
+                        const embedUrl = `https://www.youtube.com/embed/${m[1]}?autoplay=1`;
+                        setPlayer({ ...player, url: embedUrl, editingUrl: false });
+                        const newUrls = { ...topicYoutubeUrls, [player.topicKey]: embedUrl };
+                        setTopicYoutubeUrls(newUrls);
+                        sync(progress, videoWatch, schedule, newUrls);
+                      }
+                    }}
+                    style={{ flex: 1, padding: '8px 10px', borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--card-alt)', color: 'var(--text)', fontSize: '0.78rem' }}
+                  />
+                  <button
+                    type="button"
+                    className="btn sec"
+                    style={{ fontSize: '0.78rem' }}
+                    onClick={(e) => {
+                      const input = (e.currentTarget.previousElementSibling as HTMLInputElement);
+                      const val = input?.value.trim() || '';
+                      const m = val.match(/(?:v=|youtu\.be\/|embed\/)([a-zA-Z0-9_-]{11})/);
+                      if (m && player?.topicKey) {
+                        const embedUrl = `https://www.youtube.com/embed/${m[1]}?autoplay=1`;
+                        setPlayer({ ...player, url: embedUrl, editingUrl: false });
+                        const newUrls = { ...topicYoutubeUrls, [player.topicKey]: embedUrl };
+                        setTopicYoutubeUrls(newUrls);
+                        sync(progress, videoWatch, schedule, newUrls);
+                      }
+                    }}
+                  >
+                    {player.editingUrl ? 'Replace & Play' : 'Save & Play'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div style={{ position: 'relative', width: '100%', paddingTop: '56.25%', background: '#000' }}>
+                <iframe
+                  src={player.url}
+                  title={player.title}
+                  style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              </div>
+            )
+          )}
+        </div>
+      )}
+
+      <StudyAgentChat
+        userEmail={localStorage.getItem('rrb_ntpc_email') || undefined}
+        favorites={favorites}
+        notes={notes}
+        studyTime={studyTime}
+      />
     </>
   );
 }
