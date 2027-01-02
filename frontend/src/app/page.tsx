@@ -304,7 +304,8 @@ export default function DashboardPage() {
       });
       const data = await res.json();
       if (!data.ok) {
-        setErr(data.error || 'Login failed');
+        const msg = typeof data.error === 'string' ? data.error : (data.error?.message || 'Login failed');
+        setErr(msg);
         return;
       }
       localStorage.setItem('rrb_ntpc_unlocked', '1');
